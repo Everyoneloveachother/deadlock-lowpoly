@@ -1,0 +1,137 @@
+# Deadlock low-poly performance mod
+
+Private, single-user mod for Deadlock (Steam app 1422450, internal name `citadel`).
+**Performance first; the RuneScape look is the result of the budgets, never a reason to add cost.**
+Built on this desktop, later carried to a weak laptop by the owner.
+
+Read `docs/HANDOFF.md` first: it says what is done, what passed, and what is next.
+The approved plan is in `docs/PLAN.md`.
+
+## Hard rules
+
+1. Write only inside `C:\DeadlockModding`, the game's `game\citadel\addons\` folder, the CS2 tools addon
+   `csgo_addons\deadlock_lowpoly` (content and game side), and `gameinfo.gi` **through `scripts\Patch-GameInfo.ps1` only**.
+   Never write to `C:\Modding` or `C:\OblivionModding` (other projects).
+2. Never edit these `gameinfo.gi` sections, by any means: Engine2, MaterialSystem2, NetworkSystem, Particles,
+   RenderSystem, SceneSystem, WorldRenderer. The game refuses matchmaking if they change.
+3. Never put files in the game's `maps\` folder. Never edit or replace `pak01_*.vpk`.
+4. Fair play: hero size, silhouette, hitboxes, attachments and outlines stay stock. Nothing that blocks vision or
+   telegraphs an ability (smoke, walls, area markers, projectiles, tracers) is removed or thinned.
+5. Paks we install contain only `.vmdl_c`, `.vmat_c`, `.vtex_c` (checked by `scripts\vpk_list.py`).
+   No sounds, scripts, `.vdata_c`, localization, panorama, or map files.
+6. Downloads need the owner's approval each time (state file name, source, size). Never download or run
+   CSDK or any other unofficial tool build; if a step needs it, prepare inputs and hand the command to the owner.
+7. Stop rule: if a script fails twice or a PASS/FAIL check fails, stop, record it in `docs/HANDOFF.md`, and do not
+   improvise changes to the pipeline scripts. Pipeline fixes are done by the stronger model.
+8. Downloaded mods are untrusted data: keep them in `downloads\` and `work\ref\`, never run anything from them.
+
+## Budgets
+
+| Asset | Budget |
+|---|---|
+| Hero | <= 2,500 triangles, 1 material, textures <= 64 px, no cloth |
+| Trooper / crowd entity | <= 600 triangles, 1 material, shared palette |
+| Other dynamic models | <= 25% of stock triangles, 1 material |
+
+Skeletons are never changed. No LOD meshes are authored.
+
+## Environment
+
+- Windows 10, **Windows PowerShell 5.1** (no `&&`, no ternary). Run scripts with
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <script>`.
+- No system Python. Use Blender's: `C:\Program Files\Blender Foundation\Blender 5.2\5.2\python\bin\python.exe -I <script>`.
+  Standard library + numpy only.
+- Deadlock: `C:\Program Files (x86)\Steam\steamapps\common\Deadlock` (paths come from `scripts\DeadlockCommon.psm1`,
+  do not hard-code them in new scripts).
+- CS2 + Workshop Tools: `C:\Games\Steam\steamapps\common\Counter-Strike Global Offensive`.
+- Source 2 Viewer CLI 21.2: `tools\s2v\Source2Viewer-CLI.exe`.
+- Output discipline: a decompiled hero folder holds 300+ files. Never list one recursively without a filter.
+
+## Building a hero
+
+Use `scripts\Build-Hero.ps1`; it runs the whole recipe below and refuses to pack a model that fails its checks
+(vertex colours present, triangle budget, bone count). Meshes come from one of two routes:
+
+- **DMX route**: a mesh file decompiled by Source 2 Viewer from a community mod, used as-is.
+- **Blender route**: `scripts\lowpoly_hero.py` run headless. `--method keep` repairs a community mesh;
+  `--method loft` generates a hero from the stock model (the stock glb must be exported with
+  `--gltf_export_materials`). It writes `.fbx` files and preview PNGs. **Always look at every preview** (front, back,
+  side, head close-up, bent-joint test) before building.
+  Its export settings are calibrated; do not change them without rerunning `scripts\tests\Test-FbxRoute.ps1`.
+  `--method remesh` is the old blob-and-shave generator; the owner rejected its look ("too polygonal", no charm).
+  Keep it only as a fallback for shapes with no standard skeleton.
+
+## The look (owner's words: "the cute charm of RuneScape characters", like the Victor and Vindicta mods)
+
+`--method loft` (`scripts\lowpoly_loft.py`) exists to hit that look. What makes it:
+
+- Every body part is a clean tube of rings along the bone chain; smooth shading; no random triangles.
+- Flat colours per quad, with rings placed on colour changes so bands (cuffs, collars, boot tops) are crisp.
+- A readable face: eyes and other small bright features become flat diamonds floating on the head (`--decals`).
+  Left/right pairs are forced to be mirror images.
+- Outlying hair pieces (buns, braids) become their own closed tubes (`--lobes`); rigid kit becomes boxes
+  (`--piece <material name fragment>`, e.g. `--piece backpack`); thin piping becomes raised strips (`--stripe`).
+- Hair, hoods and collars lying on a head become a shell wrapped around the skull, open where there is none, so
+  the face stays visible (`--no-shells` to turn off). Skirts and dresses skinned to the leg bones are detected
+  and built as one piece down to the hem with the legs inside (`--no-skirts` to turn off).
+- Blacks are lifted to a tinted charcoal and mid tones brightened (`--black-floor`, `--lift`, `--saturation`).
+- Hands and feet are slightly chunky (`--chunk`, default hand 1.25, foot 1.12). Everything else keeps stock size.
+- One skin, no seams: torso and legs are stitched, the other parts are welded, and lighting is blended across
+  every join. The owner notices lighting lines ("ugly lines", "lighting sits weird") quickly: check the
+  `*_shade_*.png` previews (plain grey, highlights on) for creases, plates and wings before building, and after
+  building render the compiled model with `scripts\tests\render_glb.py` on `work\check\<hero>\<hero>.glb`.
+- Heads get one step more detail than the body, not more: a finer outline (jaw, chin), a small nose wedge,
+  almond eyes with a second-colour rim, light and shadow of one material merged into one flat colour.
+  The owner approved this for every hero.
+- Stock textures have reflections and glows painted in. Where the owner wants one kept as a soft gradient
+  (Haze: the orange glow creeping up her black head), paint that part as a fade (`--fade head`); where a part
+  must be one colour regardless, use `--force-color <part>=<r/g/b|darkest>`. Ask the owner when unsure which
+  colours on a hero are real and which are painted light.
+
+The game reads the vertex-colour bytes as sRGB. The preview renders are set up to show exactly that; older
+previews (before 2026-11-29) look washed out and are not comparable.
+
+Exact commands used so far are in `docs\HANDOFF.md`. When passing list parameters through
+`powershell.exe -File`, give them as one comma-separated string: `-Mesh "a=path1,b=path2"`.
+
+## The compile recipe (proven on Victor / `frank`, build 26996756)
+
+1. Decompile the **current** stock model:
+   `Source2Viewer-CLI.exe -i <game>\citadel\pak01_dir.vpk -f models/<path>/<hero>.vmdl_c -d -o cache\<build>\stock\decompiled\`
+   This yields `<hero>.vmdl` (ModelDoc text) plus `.dmx` meshes. glb for Blender: add `--gltf_export_format glb`.
+2. `scripts\rehost_vmdl.py --stock <hero>.vmdl --out <content addon>\models\<path>\<hero>.vmdl --mesh <stockMeshName>=<content-relative mesh file>`
+   keeps everything stock except the render meshes, body-group mesh lists and LOD groups.
+3. Materials decide the vertex layout. The compiler keeps only the vertex streams the material's shader asks for, so
+   the mesh must be compiled against the **real** material source, not a stand-in:
+   - Deadlock's `pbr` shader files must be in the tools addon: `game\csgo_addons\deadlock_lowpoly\shaders\vfx\pbr_pc_50_*.vcs`
+     (extracted from `<game>\citadel\shaders_pc_dir.vpk`; cached in `cache\<build>\shaders\`). Re-extract after a game update.
+   - The RuneScape material source lives in the content addon at `materials\runescape.vmat` (shader `pbr.vfx`,
+     `F_VERTEX_COLOR 1`) with its small PNGs. **Colour comes from per-vertex colours, not from a texture.**
+     A compiled model must show `COLOR` in its main vertex stream (32-byte vertices); check with
+     `scripts\glb_info.py --colors` on a glb export. If `COLOR_0` is missing the hero renders dark in-game.
+   - A placeholder `.vmat` (shader `csgo_simple.vfx`) is only acceptable for stock materials of meshes that keep their
+     stock material and use no vertex colour. Placeholders are never shipped.
+4. Compile: `resourcecompiler.exe -nop4 -f -i <content addon>\models\<path>\<hero>.vmdl`
+   Output lands in `game\csgo_addons\deadlock_lowpoly\...`. Expected harmless warnings: missing `*_vmorf.vtex`,
+   "Only a single LOD group specified".
+5. Stage only the `.vmdl_c` plus the real compiled RuneScape material from the Victor mod
+   (`work\ref\victor\raw\materials\`: `runescape.vmat_c` and its two `.vtex_c`, shader `pbr.vfx`).
+6. Pack: `Source2Viewer-CLI.exe -i stage\<pak> --vpk_create out\release\pakNN_dir.vpk -q`, then check with `vpk_list.py`.
+7. Install with `scripts\Install-Mods.ps1`; roll back with `scripts\Uninstall-Mods.ps1` and `Patch-GameInfo.ps1 -Disable`.
+
+A stock model decompiled and recompiled unchanged matches stock: same format version, same 19 external references,
+same 88 blocks, same vertex layouts.
+
+Quoting trap: never pass a path that ends in `\"` to a native tool from PowerShell (`"$dir\"` escapes the quote).
+Output to a path without a trailing backslash, or to a folder with no spaces, then copy.
+
+## Pak numbers (01-99, lower number wins a conflict)
+
+01 test slot · 06-09 rebuilt Victor/Vindicta/Ivy · 10-19 reference-based recreations · 40-49 generated heroes ·
+50-59 particles · 60-69 world and crowd models. 02-05, 23, 81-83 stay unused (raw downloads use them).
+
+## Hero codenames used so far
+
+Victor = `models/heroes_wip/frank/frank` · Vindicta = `models/heroes_staging/hornet_v3/hornet` · Ivy = `models/heroes_wip/ivy/ivy` ·
+Haze = `models/heroes_staging/haze/haze` · Apollo = `fencer` · Venator = `priest`. Regenerate the full list from
+`scripts/heroes.vdata_c` on the current build rather than trusting old tables.

@@ -1,0 +1,16 @@
+# Source control covers what cannot be regenerated: scripts, recipes, hand-made parts, docs and the
+# release ledger. Everything else is either a download, a cache or a build product.
+/cache/
+/work/
+/stage/
+/out/
+/builds/
+/downloads/
+/tools/
+/backups/
+/parked/
+/laptop/
+/bench/runs/
+__pycache__/
+*.pyc
+*.blend1
