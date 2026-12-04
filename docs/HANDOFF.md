@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-01 (game build 27044539). Update this file at the end of every session.
 
-## Session 2026-12-01: paused early (out of usage). Read this section first.
+## Sessions 2026-12-01 and 2026-12-03: overhaul in progress. Read this section first.
 
 The owner asked for a five-part overhaul (safety, art-direction workflow, validation against stock, benchmark,
 build/update housekeeping). Only part 1 was reached. Nothing was installed, promoted or approved by this session;
@@ -40,15 +40,35 @@ the game's addons folder and `out\release` are byte-identical to how they were f
   the top and guard only their writes with `$DryRun`; `Get-Sha256` uses .NET directly. Do not reintroduce
   `$PSCmdlet.ShouldProcess` around code that also reads.
 
-**A second session is working in this folder (seen 2026-12-03)**
-- "Deadlock RuneScape graphics mod" (the original project session) was running on 2026-12-03 and added
-  `render_compare` to `scripts\lowpoly_hero.py` (stock next to generated, same cameras; 133 added lines, export
-  code untouched) and wrote `work\diag\victor_ref\*.png`. That change is NOT in this session's commit; it
-  belongs to that session. One writer per file: while that session works on the generator
-  (`lowpoly_hero.py`, `lowpoly_loft.py`), this one stays out of both.
-- That session may not know the build flow changed: `Build-Hero.ps1` now makes a candidate in `builds\`, and
-  only `Promote-Build.ps1` writes `out\release`. Hand-packing into `out\release` (old CLAUDE.md step 6)
-  bypasses the ledger and archive.
+**Who is in charge (owner's decision, 2026-12-03)**
+- This session ("the lead") owns the pipeline scripts, the generator, the release, the ledger, this file, and
+  Warden. Helpers are subagents of the lead: each gets its own new files and never edits shared ones. The older
+  session "Deadlock RuneScape graphics mod" was stopped by the owner; do not continue work there.
+- What that older session did on 2026-12-03, and what happened to it: it added a whole-prop "side outline"
+  builder and flags (`--prop-profile`, `--kit`, `--kit-skip`), half-wired fields (`must_t`, `row_color`) and a
+  stock-next-to-generated render (`render_compare`) to `lowpoly_hero.py` / `lowpoly_loft.py`, and generated a
+  whole new Warden in `work\gen\warden_b1\`. It built, promoted and installed nothing. Its Warden is an
+  untuned whole-hero regeneration (helmet without peak, band in patches, gun a blob): **not a candidate, do
+  not show it as one**. Its code changes were undone (generator = commit `3798e45`); they are kept in
+  `parked\old_session_2026-12-03\generator_changes.patch` with both full files. `render_compare` is worth
+  reusing for the three-column comparison sheet.
+- `tests\Test-FbxRoute.ps1` rerun on the restored generator with the new build folders: PASS (0.0016 m max
+  position error, 16/16 colours).
+
+**Game update 2026-12-03: build 27071638** (paks were built on 26996756 and 27044539)
+- Compared the stock file index before and after: 320 files changed, 22 added, none removed. The five stock
+  hero models we replace (frank, hornet, ivy, haze, warden) are byte-identical, so the installed paks still
+  match their stock. The old ledger records have no `stock_crc` (seeded by hand); new builds record it.
+- Not checked: the changed files' effect on anything else (shaders live in another archive; `Build-Hero.ps1`
+  recopies them by hash).
+
+**Helpers started 2026-12-03 (background subagents of the lead; results not in yet)**
+- Audit against stock: writes only `scripts\model_audit.py`, `docs\AUDIT.md`, `work\audit\`.
+- Benchmark tooling: writes only `scripts\Start-Benchmark.ps1`, `scripts\Compare-Bench.ps1`,
+  `scripts\tests\Test-Bench.ps1`, `docs\BENCH.md`, `bench\`. It will report the PresentMon file name, source
+  and size; the download itself needs the owner's approval.
+- If this section still says "results not in yet" in a later session, those files may be half-written: check
+  them before trusting them.
 
 **Approval state as recorded in the ledger (owner's message of 2026-12-01)**
 | Pak | Binary (sha256) | Installed | Technical | Approved |
@@ -85,10 +105,9 @@ the game's addons folder and `out\release` are byte-identical to how they were f
 
 **Nothing needs the owner's eyes yet.** No candidate was produced.
 
-**Next action**: rerun `Test-FbxRoute.ps1` (edited for the new build folders, not rerun; do it when the other
-session is not mid-edit in `lowpoly_hero.py`), update CLAUDE.md for the new build flow, then either the Warden
-recipe + part-override work (only if the owner gives the generator to this session) or parts 3-5, which do not
-touch the generator.
+**Next action**: the lead starts the Warden part-by-part work (recipe file, cached base with separable parts,
+compose step, three-column sheet, one helmet + chin-strap candidate, Haze regression check); review the two
+helpers' output when it arrives and run their tests before recording anything as done.
 
 The rest of this file is the 2026-11-30 handoff. Its commands still describe how the current paks were made,
 but wherever it says a build writes `stage\`, `work\check\` or `out\release`, the section above replaces it.
