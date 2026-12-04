@@ -8,11 +8,11 @@
   "Coordinates: stock bind pose, Z up, he faces -Y, his left hand is at +X. Heights: chin 2.35, brim 2.46, helmet top 2.78."
  ],
  "generator": {
-  "map": "body=warden.body",
-  "budget": "body=1500",
+  "map": "body=warden.body,gun=warden.gun",
+  "budget": "body=1500,gun=260",
   "args": ["--skip-bones", "club|hand_cage|keys|handcuffs", "--skirt-to", "0.95", "--tolerance", "0.004",
            "--palette-merge", "0.06", "--shade-join", "0.2", "--despeckle", "torso", "--no-features", "--no-shells",
-           "--decals", "head=0,hat=0,torso=0,arm=0", "--max-rings", "torso=12,head=11,arm=10,leg=9,lobe=5"]
+           "--decals", "head=0,hat=0,torso=0,arm=0", "--max-rings", "torso=12,head=11,arm=10,leg=9,lobe=5,prop=10", "--prop-smooth", "2"]
  },
  "palette": {
   "navy": [0.253, 0.312, 0.445],
@@ -94,9 +94,6 @@
   {"name": "keys", "kind": "obb", "measure": ["warden.body"], "group": ["keys_1"], "bone": "keys_1", "color": "tan", "grow": [0.8, 0.4, 1.0]},
   {"name": "club", "kind": "obb", "measure": ["warden.body"], "group": ["club_0", "club_1"], "bone": "club_1", "color": "brown"},
   {"name": "handcuffs", "kind": "obb", "measure": ["warden.body"], "group": ["handcuffs_*"], "bone": "handcuffs_1", "color": "steel", "grow": [1.0, 0.55, 0.6]},
-  {"name": "cage", "mesh": "cage_hand", "kind": "obb", "measure": ["warden.cage_hand"], "bone": "hand_cage_0", "color": "tan", "colors": ["tan", "tan", "glow", "glow", "glow", "glow"], "taper": [0.8, 0.8]},
-  {"name": "gun", "mesh": "gun", "kind": "obb", "measure": ["warden.gun"], "bone": "weapon_bone_R", "slabs": 6,
-   "color": "gunmetal", "slab_colors": ["black", "gunmetal", "black", "gunmetal", "black", "gunmetal"], "trim": 4.0,
-   "slab_scale": [[0.9, 0.9], [1.0, 1.0], [0.8, 1.0], [0.8, 1.0], [1.0, 0.5], [0.9, 0.4]]}
+  {"name": "cage", "mesh": "cage_hand", "kind": "obb", "measure": ["warden.cage_hand"], "bone": "hand_cage_0", "color": "tan", "colors": ["tan", "tan", "glow", "glow", "glow", "glow"], "taper": [0.8, 0.8]}
  ]
 }

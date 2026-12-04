@@ -193,6 +193,18 @@ Lead's plan for these (nothing built yet unless a later note says so):
   the colour change. Knee gap: look at the back view at the hem of the coat (`--skirt-to 0.95`) and the leg
   tops; probably the legs start below the coat's open hem.
 - One candidate with one sheet when these are done; not a variant per item.
+Progress on the six changes (2026-12-03, session ran out of usage here):
+- **6 gun: done in the recipe.** The generator makes the gun again (`gun=warden.gun`, budget 260, `prop=10`,
+  `--prop-smooth 2`); the `gun` obb part is deleted. Intermediate build `builds\warden\20261203_215955_gun`
+  (sha F77FB6837689, 2,053 triangles): the gun is the same shape as the installed WIP's, and the parts report
+  says the 26 other parts are unchanged. Not shown to the owner as a candidate: items 1 to 5 are still open.
+  Its rehost step printed "WARNING: body group choices left with no mesh: on" although all three meshes are
+  present; not looked into.
+- **1 knees: seen, not fixed.** In `sheet\warden_gun.png` and `warden_back.png` of that build there is a
+  wedge-shaped cut at the back of each knee where the trouser tube ends above the wider boot top.
+- **4 shoulders: seen, not fixed.** In the back view the tops of the upper arms stand up as points beside the
+  torso with a notch between arm and body; stock has one broad angular cap over each shoulder there.
+- 2, 3 and 5 not started.
 
 **Audit helper (part 3): stopped before it reported** (2026-12-03, by the owner or the app). Its files
 `scripts\model_audit.py` and `scripts\tests\test_model_audit.py` are in the folder, unreviewed, uncommitted and
