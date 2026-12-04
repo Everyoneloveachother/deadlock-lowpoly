@@ -155,13 +155,57 @@ the game's addons folder and `out\release` are byte-identical to how they were f
 - Part 5: After-Update handling as a script (compare the stock model CRCs of the five heroes after a game
   update) and a short RUNBOOK of the routine commands. CLAUDE.md describes the new build flow.
 
-**Needs the owner's eyes: Warden candidate `builds\warden\20261203_214321_v3\sheet\`** (see above).
-**Needs the owner's decision: the PresentMon download** (file, source and size above).
+**Owner's verdict on Warden candidate `20261203_214321_v3` (2026-12-03, from the comparison sheets, not in-game)**
+"Pretty damn good. Just a little bit of work on like his torso shape and the shoulders, but like everything
+else is super good." Not promoted, not installed; this is a verdict on pictures, with changes asked for.
+Liked as they are (do not touch): "the head looks super bomb", "his sash and everything up front, it all reads
+good", "his hands and cuffs and wrists and stuff all look good".
+Changes asked for, in the owner's words:
+1. Back of the knees: "it's kind of like there's a patch missing there. There's like a big gap there."
+2. Front of the torso: "he doesn't quite have like a breast like that. I do like the way the breast looks, but
+   for that one big breast seam across the front, maybe just make it a little bit subtler."
+3. Back of the torso: "the seam on his back, you could flatten that one out a bit too. It's more of a visual
+   seam than like a depth one."
+4. Shoulders: follow the stock shape. "he has like notches where his arms connect to his body in the one that
+   you've made. But the original one, like his shoulders are kind of like angular and boxy ... try to use the
+   original shoulder shape and incorporate it nicely ... that like rounded triangle shape like each shoulder
+   is, and it's kind of like the frumpy fabric bit that sticks out a bit from his shoulder. Like from the
+   front, have the shoulders kind of read the same profile as his left arm almost does, where it kind of juts
+   out, like it's the widest, like in the middle of the shoulder, and then it cuts back in, but then there's
+   the notch in it. I think maybe if you just kind of filled the notch on the left side, maybe made it a little
+   bit more jutting out with like a sharper kind of bottom to it, so it sort of curves down into like an
+   overhang around his shoulder, and then make the other side match."
+5. Symmetry: "he's a little bit too asymmetrical from all the shaping. His arms and the torso and each leg
+   should all be like super symmetrical. I think he's thrown off a little bit by the fact that he has a weapon
+   in one hand."
+6. Gun: "The gun looks a little silly. I kind of like the middle gun, like the polygonal one instead of the
+   cube one." The middle column is the installed WIP (pak41 A1B2307777DD), whose gun came from the generator.
+Lead's plan for these (nothing built yet unless a later note says so):
+- Gun: let the generator make the gun again (add `gun=warden.gun` to the recipe's generator `map` and a budget,
+  as in the old Warden command further down this file) and delete the `gun` obb part. Check that the body in
+  the regenerated base is unchanged (parts report: only `gun` differs).
+- Shoulders: a mirrored part per shoulder measured from the stock body round the upper-arm joint (a short
+  `lathe` or `obb` cap that is widest mid-shoulder and ends in a sharp lower edge overhanging the arm), built
+  for the left side and mirrored, so both match. It covers the notch instead of reshaping the base.
+- Symmetry: the base is generated from the stock bind pose, in which the gun arm is posed differently. Look
+  for a mirror option in `lowpoly_loft.py` before adding one; arms, torso and each leg must mirror about x = 0.
+- Torso seams (front chest, back): find which generator ring makes each step; reduce the step in depth and keep
+  the colour change. Knee gap: look at the back view at the hem of the coat (`--skirt-to 0.95`) and the leg
+  tops; probably the legs start below the coat's open hem.
+- One candidate with one sheet when these are done; not a variant per item.
 
-**Next action**: wait for the owner's verdict on Warden candidate `20261203_214321_v3` and change only the
-parts they name (edit `config\heroes\warden.json`, rerun `Make-Hero.ps1`). Do not promote or install it
-unasked. When the audit helper reports: review `scripts\model_audit.py` and `docs\AUDIT.md`, rerun it on the
-five release paks, then record and commit.
+**Audit helper (part 3): stopped before it reported** (2026-12-03, by the owner or the app). Its files
+`scripts\model_audit.py` and `scripts\tests\test_model_audit.py` are in the folder, unreviewed, uncommitted and
+possibly half-written; `docs\AUDIT.md` may not exist. Part 3 is therefore still open: restart it from those
+files or from the brief in the "Not finished" list.
+
+**Laptop**: the owner approved the PresentMon download and the laptop setup (2026-12-03: "we want to download
+whatever's needed and do all the setup on this laptop"). `docs\LAPTOP_SETUP_PROMPT.md` is the prompt for a
+separate session on the laptop; `laptop\DeadlockModding_laptop.zip` is what that machine needs (scripts, the
+release with `release.json`, the docs). The laptop builds nothing: no Blender, CS2 tools or Python there.
+
+**Next action**: carry out the owner's six Warden changes above through `config\heroes\warden.json` and
+`Make-Hero.ps1`, then show one candidate. Do not promote or install it unasked.
 
 The rest of this file is the 2026-11-30 handoff. Its commands still describe how the current paks were made,
 but wherever it says a build writes `stage\`, `work\check\` or `out\release`, the section above replaces it.
