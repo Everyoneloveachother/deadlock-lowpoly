@@ -116,14 +116,36 @@ Exact commands used so far are in `docs\HANDOFF.md`. When passing list parameter
    "Only a single LOD group specified".
 5. Stage only the `.vmdl_c` plus the real compiled RuneScape material from the Victor mod
    (`work\ref\victor\raw\materials\`: `runescape.vmat_c` and its two `.vtex_c`, shader `pbr.vfx`).
-6. Pack: `Source2Viewer-CLI.exe -i stage\<pak> --vpk_create out\release\pakNN_dir.vpk -q`, then check with `vpk_list.py`.
-7. Install with `scripts\Install-Mods.ps1`; roll back with `scripts\Uninstall-Mods.ps1` and `Patch-GameInfo.ps1 -Disable`.
+6. Pack and check: `Build-Hero.ps1` does this itself, into the build's own folder, and runs the strict pak check
+   (`scripts\vpk_check.py`: every payload byte, the three file types, required materials, cross-pak conflicts).
+   **Never pack into `out\release` by hand.**
+7. Release and install (changed 2026-12-01, see "Builds, release, approval" below).
 
 A stock model decompiled and recompiled unchanged matches stock: same format version, same 19 external references,
 same 88 blocks, same vertex layouts.
 
 Quoting trap: never pass a path that ends in `\"` to a native tool from PowerShell (`"$dir\"` escapes the quote).
 Output to a path without a trailing backslash, or to a folder with no spaces, then copy.
+
+## Builds, release, approval (since 2026-12-01)
+
+Three separate things, never inferred from one another: **installed** (what is in the game's addons folder),
+**technically passed** (checks), **approved** (the owner's own words, nothing else).
+
+- `Build-Hero.ps1 -Name <hero> ... [-Label <word>]` always makes a **candidate** in `builds\<hero>\<timestamp>_<label>\`
+  (pak, check glb, logs, `manifest.json` with input and output hashes). It never touches `out\release`. A failed
+  or experimental build cannot damage the release. Check renders go on `<build>\check\<hero>.glb`.
+- `Promote-Build.ps1 -Build <folder or hero name> [-WhatIf]` is the only way into `out\release`. It archives the
+  pak it replaces in `releases\archive\` and writes a ledger record with approval = none.
+  **Promotion and installation are the owner's decision; do not do either unasked.**
+- `Install-Mods.ps1 -Source out\release [-Include pak41] [-WhatIf]` copies to addons after the strict check;
+  roll back with `Uninstall-Mods.ps1` and `Patch-GameInfo.ps1 -Disable`.
+- `Get-ModState.ps1` prints installed / technical / approved per slot. `Set-Approval.ps1` records a verdict;
+  use it only with the owner's actual words and scope (approving a head is not approving the hero).
+- `releases\ledger.json` is the record of every pak binary: hashes, sources, command, approval history.
+- `tests\Test-Safety.ps1` must pass after any change to these scripts or to `DeadlockCommon.psm1`.
+- One writer per file. If two sessions work in this folder, only one of them edits the generator
+  (`lowpoly_hero.py`, `lowpoly_loft.py`) at a time; say so in `docs\HANDOFF.md`.
 
 ## Pak numbers (01-99, lower number wins a conflict)
 
