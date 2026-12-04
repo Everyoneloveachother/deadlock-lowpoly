@@ -1,0 +1,264 @@
+{
+    "about":  "One record per pak binary, keyed by sha256. technical = what the checks say; approval = the owner\u0027s words only. Installed state is read live by scripts\\Get-ModState.ps1.",
+    "paks":  [
+                 {
+                     "sha256":  "C6A09B6E39C710B5BF71C328BCB06A0CE63B861332DD75C5FBEAA264353208C6",
+                     "pak":  6,
+                     "hero":  "victor",
+                     "kind":  "release",
+                     "model":  "models/heroes_wip/frank/frank.vmdl_c",
+                     "bytes":  185208,
+                     "built":  "2026-11-29T05:33:45",
+                     "game_build":  "26996756",
+                     "stock_crc_now":  "7FF5E03B",
+                     "route":  "dmx (community mesh as-is)",
+                     "command":  "Build-Hero.ps1 -Name victor -ModelPath models/heroes_wip/frank/frank -Pak 6 -Mesh \"frank=work\\ref\\victor\\decompiled\\models\\heroes_wip\\frank\\frank_runescape_body.dmx\"",
+                     "sources":  [
+                                     {
+                                         "role":  "mesh frank",
+                                         "path":  "work\\ref\\victor\\decompiled\\models\\heroes_wip\\frank\\frank_runescape_body.dmx",
+                                         "sha256":  "03B6A04715A144F3DB25BCAF27B7AACF513E5D04B0CFDDE3FE80FE44C9A971EE",
+                                         "bytes":  225120
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "pre-git (scripts as of baseline commit 5575391 or earlier)",
+                                      "note":  "built before builds\\ and manifests existed"
+                                  },
+                     "archive":  "releases\\archive\\pak06_victor_C6A09B6E39C7.vpk",
+                     "note":  "stage\\pak06_victor and work\\check\\victor were overwritten by the FBX calibration on 2026-11-30 20:13 and do NOT describe this binary; the binary itself is intact.",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-01T01:25:03",
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "approved",
+                                      "scope":  "whole hero in-game: the reference for the look",
+                                      "words":  "colours right, \"exactly what I\u0027m looking for\"; a faint seam on the forehead, insignificant (2026-11-29). 2026-12-01: \"Victor is my clearest approved in-game reference.\"",
+                                      "date":  "2026-11-29",
+                                      "seen_in_game":  true
+                                  }
+                 },
+                 {
+                     "sha256":  "550F5D79F45F365389A500DF37176858BE6F9CE0103D9D833EE2ADBEDDEC97B7",
+                     "pak":  7,
+                     "hero":  "vindicta",
+                     "kind":  "release",
+                     "model":  "models/heroes_staging/hornet_v3/hornet.vmdl_c",
+                     "bytes":  1305895,
+                     "built":  "2026-11-29T05:52:51",
+                     "game_build":  "26996756",
+                     "stock_crc_now":  "315AFA04",
+                     "route":  "blender keep (community mesh through FBX)",
+                     "command":  "lowpoly_hero.py --glb work\\ref\\vindicta\\glb\\...\\hornet.glb --method keep --map \"body=hornet.body,gun=hornet.gun\"; Build-Hero.ps1 -Name vindicta -ModelPath models/heroes_staging/hornet_v3/hornet -Pak 7 -Mesh \"body=work\\gen\\vindicta\\vindicta_body.fbx,gun=work\\gen\\vindicta\\vindicta_gun.fbx\"",
+                     "sources":  [
+                                     {
+                                         "role":  "mesh body",
+                                         "path":  "work\\gen\\vindicta\\vindicta_body.fbx",
+                                         "sha256":  "DBC71B3F1A85F8596048137B4E0526CAC9FD10EE634B56AB469DD0EAADC205FB",
+                                         "bytes":  183324
+                                     },
+                                     {
+                                         "role":  "mesh gun",
+                                         "path":  "work\\gen\\vindicta\\vindicta_gun.fbx",
+                                         "sha256":  "4AD9C274FC3E719D3C75175E1EB59751220AEFEBB39E0A87C952BC9486E8B9FC",
+                                         "bytes":  131564
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "pre-git (scripts as of baseline commit 5575391 or earlier)",
+                                      "note":  "built before builds\\ and manifests existed"
+                                  },
+                     "archive":  "releases\\archive\\pak07_vindicta_550F5D79F45F.vpk",
+                     "note":  "",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-01T01:25:03",
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "approved",
+                                      "scope":  "art: the hand-made mesh is the Vindicta to keep; never replace it with generated output. This rebuilt binary has not been confirmed in-game.",
+                                      "words":  "2026-11-30: \"I want the other one ... the other one was the RuneScape style.\" 2026-12-01: \"The hand-made Vindicta is the Vindicta I want to keep.\"",
+                                      "date":  "2026-12-01",
+                                      "seen_in_game":  false
+                                  }
+                 },
+                 {
+                     "sha256":  "6615F9E22DC3D1E567CCC380E4766CAA3D24342278D5DF9A2D23B5BAC264FB63",
+                     "pak":  8,
+                     "hero":  "ivy",
+                     "kind":  "release",
+                     "model":  "models/heroes_wip/ivy/ivy.vmdl_c",
+                     "bytes":  1684034,
+                     "built":  "2026-11-29T05:41:25",
+                     "game_build":  "26996756",
+                     "stock_crc_now":  "9CAD2AD7",
+                     "route":  "dmx (community mesh as-is), own material, third-party stone-form model shipped unchanged",
+                     "command":  "Build-Hero.ps1 -Name ivy -ModelPath models/heroes_wip/ivy/ivy -Pak 8 -Mesh \"ivy=...ivy_runescape_ivy.dmx,gun=...ivy_runescape_gun1.dmx\" -MaterialContent ... -MaterialShip ... -ExtraFile \"models/particle/tengu_stone_form_model_fx.vmdl_c=work\\ref\\ivy\\raw\\models\\particle\\tengu_stone_form_model_fx.vmdl_c\"",
+                     "sources":  [
+                                     {
+                                         "role":  "extra file (third-party binary)",
+                                         "path":  "work\\ref\\ivy\\raw\\models\\particle\\tengu_stone_form_model_fx.vmdl_c",
+                                         "sha256":  "12008B281F702D8BF0FAFB26EEA4B601912F6D63977E09766C33D536E957735B",
+                                         "bytes":  82051
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "pre-git (scripts as of baseline commit 5575391 or earlier)",
+                                      "note":  "built before builds\\ and manifests existed"
+                                  },
+                     "archive":  "releases\\archive\\pak08_ivy_6615F9E22DC3.vpk",
+                     "note":  "Never seen in-game. Stone-form model is a third-party compiled file: see docs\\AUDIT.md.",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-01T01:25:03",
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "none",
+                                      "scope":  "",
+                                      "words":  "",
+                                      "date":  "",
+                                      "seen_in_game":  false
+                                  }
+                 },
+                 {
+                     "sha256":  "2D334497989276D1DF5EEC94A85C6D170DA0E1B915847C8D0633AC41A218562D",
+                     "pak":  40,
+                     "hero":  "haze",
+                     "kind":  "release",
+                     "model":  "models/heroes_staging/haze/haze.vmdl_c",
+                     "bytes":  1748749,
+                     "built":  "2026-11-30T19:06:54",
+                     "game_build":  "27044539",
+                     "stock_crc_now":  "41BE7040",
+                     "route":  "loft (generated), v5",
+                     "command":  "Run-Loft.ps1 -Name haze -ModelPath models/heroes_staging/haze/haze -OutName haze_loft -Map \"body=haze.body,haze_gun_l=haze.haze_gun_l,haze_gun_r=haze.haze_gun_r\" -Budget \"body=1700,haze_gun_l=120,haze_gun_r=120\" -Extra \"--piece backpack --fade head --palette-merge 0.16 --hue-merge 0.11 --merge-gradients --prop-per-bone\"; Build-Hero.ps1 -Name haze ... -Pak 40",
+                     "sources":  [
+                                     {
+                                         "role":  "mesh body",
+                                         "path":  "work\\gen\\haze_loft\\haze_body.fbx",
+                                         "sha256":  "20E3C493C94DF706730BD090EB5422594BBB09AD9DDC6DB70BBDFAF9C6910514",
+                                         "bytes":  294764
+                                     },
+                                     {
+                                         "role":  "mesh haze_gun_l",
+                                         "path":  "work\\gen\\haze_loft\\haze_haze_gun_l.fbx",
+                                         "sha256":  "8BCCA779411CE3A10DA4FA6E09FCBDB4A18DE8CE4AD5601C70BEC6DB4D00B42A",
+                                         "bytes":  244412
+                                     },
+                                     {
+                                         "role":  "mesh haze_gun_r",
+                                         "path":  "work\\gen\\haze_loft\\haze_haze_gun_r.fbx",
+                                         "sha256":  "CE510E5F8762CA8E8AB491194BD306F81A3E156436E0DEC5E4D74EB204E9A1CF",
+                                         "bytes":  244380
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "pre-git (scripts as of baseline commit 5575391 or earlier)",
+                                      "note":  "built before builds\\ and manifests existed"
+                                  },
+                     "archive":  "releases\\archive\\pak40_haze_2D3344979892.vpk",
+                     "note":  "Built 2026-11-30 19:06 with the generator as it was then; the generator changed afterwards (Warden work).",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-01T01:25:04",
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "partial",
+                                      "scope":  "approved decisions only: (1) her overall shape, (2) the direction of the more detailed head. Not approved as a finished hero; v5 (this binary) has not been seen in-game; lighting-line cleanup was still open at v3.",
+                                      "words":  "v2: \"the shape of her is very, very good\". v3: \"still needs a fair bit of cleanup\". v4 head: \"Yeah, we\u0027ll do that for all the characters.\" 2026-12-01: \"I liked Haze\u0027s overall shape and approved the direction of her more detailed head. That approval applies to those specific decisions.\"",
+                                      "date":  "2026-12-01",
+                                      "seen_in_game":  false
+                                  }
+                 },
+                 {
+                     "sha256":  "A1B2307777DD36595AE10354A064FC3842C108A40208F2F5F48EBFC78CA53A68",
+                     "pak":  41,
+                     "hero":  "warden",
+                     "kind":  "release",
+                     "model":  "models/heroes_staging/warden/warden.vmdl_c",
+                     "bytes":  1618076,
+                     "built":  "2026-11-30T20:13:05",
+                     "game_build":  "27044539",
+                     "stock_crc_now":  "BE72DDE9",
+                     "route":  "loft (generated), v2",
+                     "command":  "Run-Loft.ps1 -Name warden -ModelPath models/heroes_staging/warden/warden -OutName warden_loft -Map \"body=warden.body+warden.hat,gun=warden.gun,cage_hand=warden.cage_hand\" -Budget \"body=2100,gun=260,cage_hand=40\" -Extra \"--prop-bones club|hand_cage|keys|handcuffs --skirt-to 0.95 --accent 0.3,torso=1.0,hat=0.6 --accent-share 0.25 --color-weight 0.1 --tolerance 0.004 --fade head --palette-merge 0.06 --shade-join 0.2 --despeckle torso --small-marks --ribbons torso=6,arm=2 --ribbon-contrast 0.12 --prop-smooth 2 --max-rings torso=12,head=11,arm=10,leg=9,lobe=5,hat=7,prop=10 --decals head=8,hat=2,torso=10,arm=1\"; Build-Hero.ps1 -Name warden ... -Pak 41",
+                     "sources":  [
+                                     {
+                                         "role":  "mesh body",
+                                         "path":  "work\\gen\\warden_loft\\warden_body.fbx",
+                                         "sha256":  "D4B8F0705702065B1E709ED057634DBCDA50B8314145E0D259431242BD0266FC",
+                                         "bytes":  340364
+                                     },
+                                     {
+                                         "role":  "mesh gun",
+                                         "path":  "work\\gen\\warden_loft\\warden_gun.fbx",
+                                         "sha256":  "B5E0A5CF39612879C581004956484C2C5665B837C137D34DD162214B0F4BCB1D",
+                                         "bytes":  264892
+                                     },
+                                     {
+                                         "role":  "mesh cage_hand",
+                                         "path":  "work\\gen\\warden_loft\\warden_cage_hand.fbx",
+                                         "sha256":  "E35919C13EEAC4A22096AE6A56CC4481861966EE79F36DCDBC92BD7688123571",
+                                         "bytes":  263372
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "pre-git (scripts as of baseline commit 5575391 or earlier)",
+                                      "note":  "built before builds\\ and manifests existed"
+                                  },
+                     "archive":  "releases\\archive\\pak41_warden_A1B2307777DD.vpk",
+                     "note":  "v2 was built and installed 2026-11-30 20:13 and has not been seen in-game.",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-01T01:25:04",
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "rejected",
+                                      "scope":  "rough work in progress; not a release candidate. Kept installed only as the WIP reference.",
+                                      "words":  "v1 in-game: \"Almost there. We could get it a fair bit more accurate overall.\" 2026-12-01: \"Warden is a rough WIP that I\u0027m unhappy with.\"",
+                                      "date":  "2026-12-01",
+                                      "seen_in_game":  false
+                                  }
+                 },
+                 {
+                     "sha256":  "AC095935D245872622175032E1729B048D0C5B412014F1CC0C40865C3D3E5031",
+                     "pak":  6,
+                     "hero":  "victor_calibration",
+                     "kind":  "test",
+                     "model":  "models/heroes_wip/frank/frank.vmdl_c",
+                     "bytes":  188216,
+                     "built":  "2026-11-30T20:13:15",
+                     "game_build":  "27044539",
+                     "stock_crc_now":  "7FF5E03B",
+                     "route":  "blender keep (FBX calibration of the Victor mesh)",
+                     "command":  "tests\\Test-FbxRoute.ps1 (old version, wrote out\\scratch and stage\\pak06_victor)",
+                     "sources":  [
+
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "pre-git (scripts as of baseline commit 5575391 or earlier)",
+                                      "note":  "built before builds\\ and manifests existed"
+                                  },
+                     "archive":  "releases\\archive\\scratch_pak06_victor_fbx_calibration_AC095935D245.vpk",
+                     "note":  "Output of the calibration test that overwrote stage\\pak06_victor.",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-01T01:25:04",
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "none",
+                                      "scope":  "test artefact, not for installation",
+                                      "words":  "",
+                                      "date":  "",
+                                      "seen_in_game":  false
+                                  }
+                 }
+             ]
+}

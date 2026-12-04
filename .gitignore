@@ -14,3 +14,4 @@
 __pycache__/
 *.pyc
 *.blend1
+/releases/archive/

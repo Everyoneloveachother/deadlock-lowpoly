@@ -17,12 +17,10 @@ $tools = Get-ToolPaths
 $dl = Get-DeadlockPaths
 $S = Join-Path $root 'scripts'
 $out = Join-Path $root 'work\gen\victor_fbxtest'
-$scratch = Join-Path $root 'out\scratch'
 $modGlb = Join-Path $root 'work\ref\victor\glb\models\heroes_wip\frank\frank.glb'
 $modDmx = Join-Path $root 'work\ref\victor\decompiled\models\heroes_wip\frank\frank_runescape_body.dmx'
 $stockVmdl = Join-Path $root ("cache\{0}\stock\decompiled\models\heroes_wip\frank\frank.vmdl" -f $dl.BuildId)
 $refGlb = Join-Path $root 'work\diag\victor_dmx_reference.glb'
-$chkGlb = Join-Path $root 'work\check\victor\frank.glb'
 
 function Get-Report { param([string]$Glb)
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -30,18 +28,23 @@ function Get-Report { param([string]$Glb)
     $ErrorActionPreference = $old
     return ($j | ConvertFrom-Json)
 }
-function Build { param([string]$MeshFile)
+# A calibration build is its own candidate (name victor_calibration, test pak slot 01): it has its own
+# build folder and never touches Victor's release, stage or check files. Returns the compiled model's glb.
+function Build { param([string]$MeshFile, [string]$Label)
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    $o = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $S 'Build-Hero.ps1') -Name victor -ModelPath models/heroes_wip/frank/frank -Pak 6 -OutDir $scratch -Mesh "frank=$MeshFile" 2>&1
+    $o = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $S 'Build-Hero.ps1') -Name victor_calibration -ModelPath models/heroes_wip/frank/frank -Pak 1 -Label $Label -Mesh "frank=$MeshFile" 2>&1
     $code = $LASTEXITCODE
     $ErrorActionPreference = $old
-    if ($code -ne 0) { $o | Select-Object -Last 6 | ForEach-Object { Write-Output "  $_" }; throw 'Build-Hero failed' }
+    if ($code -ne 0) { $o | Select-Object -Last 6 | ForEach-Object { Write-Host "  $_" }; throw 'Build-Hero failed' }
+    $line = $o | Where-Object { "$_" -match '^\s+build\s+:\s+.+$' } | Select-Object -Last 1
+    if (-not $line) { throw 'Build-Hero did not report its build folder' }
+    return (Join-Path (("$line" -replace '^\s+build\s+:\s+', '').Trim()) 'check\frank.glb')
 }
 
 if (-not (Test-Path $refGlb)) {
-    Build $modDmx
+    $g = Build $modDmx 'dmx-reference'
     New-Item -ItemType Directory -Force -Path (Split-Path $refGlb) | Out-Null
-    Copy-Item $chkGlb $refGlb -Force
+    Copy-Item $g $refGlb -Force
 }
 $ref = (Get-Report $refGlb).meshes[0]
 
@@ -52,7 +55,7 @@ if (-not ($bl | Select-String -Pattern '^LOWPOLY PASS' -Quiet)) {
     $bl | Select-String -Pattern 'LOWPOLY|Error|Traceback|line \d+' | Select-Object -Last 8 | ForEach-Object { Write-Output "  $($_.Line)" }
     Write-Result $false 'lowpoly_hero.py failed'; exit 1
 }
-Build (Join-Path $out 'victor_frank.fbx')
+$chkGlb = Build (Join-Path $out 'victor_frank.fbx') 'fbx-route'
 $got = (Get-Report $chkGlb).meshes[0]
 
 $maxErr = 0.0

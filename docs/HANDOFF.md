@@ -1,6 +1,97 @@
 # Handoff
 
-Last updated: 2026-11-30 (game build 27044539). Update this file at the end of every session.
+Last updated: 2026-12-01 (game build 27044539). Update this file at the end of every session.
+
+## Session 2026-12-01: paused early (out of usage). Read this section first.
+
+The owner asked for a five-part overhaul (safety, art-direction workflow, validation against stock, benchmark,
+build/update housekeeping). Only part 1 was reached. Nothing was installed, promoted or approved by this session;
+the game's addons folder and `out\release` are byte-identical to how they were found.
+
+**Done and verified**
+- Git repository created (local only). Commit `5575391` is the project exactly as found. Everything below is
+  uncommitted working-tree change on top of it.
+- `scripts\vpk_check.py` (new): the strict pak check. Exactly three file types; file length must equal the header;
+  every payload byte read and CRC-checked; the three VPK checksums; each entry must be a compiled resource; a
+  model's materials and a material's textures must exist in the pak or the stock game; with several paks, same
+  path with different bytes is a conflict. `vpk_list.py` is now only a lister that ends by running this check.
+  The 269-byte Warden pak (header + directory, no payload) that used to PASS now fails with "payload missing".
+- `scripts\tests\test_vpk_check.py`: 27 cases, all pass. The five release paks all pass the strict check; the
+  only cross-pak overlap is the identical shared material in paks 06/07/40/41 (harmless duplicate).
+- `scripts\Build-Hero.ps1` rewritten: every build is a candidate in `builds\<name>\<id>\` (stage, check glb,
+  logs, pak, `manifest.json` with input and output hashes). The shared CS2 addon folders are used under a lock
+  and the compiled model is copied out before the lock is released. It never writes `out\release`. `-OutDir` is
+  gone; `-Label`, `-Recipe`, `-Inputs`, `-BuildRoot` are new. Support and shader files are now copied by content
+  hash, not by size. `tests\Test-FbxRoute.ps1` builds as `victor_calibration` in pak slot 01 (**not rerun yet**).
+- `scripts\Promote-Build.ps1` (new): the only way into `out\release`; archives the replaced pak, replaces in one
+  move, writes a ledger record with approval = none, writes `out\release\release.json`.
+- `scripts\Install-Mods.ps1`: strict check plus conflict check against what stays in addons; no skip switch; on a
+  machine without Python it requires `release.json` hashes; an overwritten pak is archived first.
+- `releases\ledger.json` + `releases\archive\`: one record per pak binary with source hashes, the command that
+  made it, and the owner's words. Byte-exact copies of all five installed paks and the calibration pak are in
+  `releases\archive\`. `scripts\Get-ModState.ps1` prints installed / technical / approved per slot;
+  `scripts\Set-Approval.ps1` records a verdict (owner's words only).
+- `scripts\tests\Test-Safety.ps1`: 15 of 15 checks pass (2026-12-03), including: a failed build and an
+  experimental build of Victor in slot 06 leave release, addons, ledger and archive untouched; promotion keeps
+  the replaced binary; `-WhatIf` dry runs of promote and install run every check and write nothing.
+- Fixed 2026-12-03: `-WhatIf` used to break `Promote-Build.ps1` and `Install-Mods.ps1`. PowerShell applies
+  `-WhatIf` to read-only steps too (`Get-FileHash`, `ForEach-Object <property>` return nothing), so the dry run
+  failed on its first hash and skipped the cross-pak check. Both scripts now turn `$WhatIfPreference` off at
+  the top and guard only their writes with `$DryRun`; `Get-Sha256` uses .NET directly. Do not reintroduce
+  `$PSCmdlet.ShouldProcess` around code that also reads.
+
+**A second session is working in this folder (seen 2026-12-03)**
+- "Deadlock RuneScape graphics mod" (the original project session) was running on 2026-12-03 and added
+  `render_compare` to `scripts\lowpoly_hero.py` (stock next to generated, same cameras; 133 added lines, export
+  code untouched) and wrote `work\diag\victor_ref\*.png`. That change is NOT in this session's commit; it
+  belongs to that session. One writer per file: while that session works on the generator
+  (`lowpoly_hero.py`, `lowpoly_loft.py`), this one stays out of both.
+- That session may not know the build flow changed: `Build-Hero.ps1` now makes a candidate in `builds\`, and
+  only `Promote-Build.ps1` writes `out\release`. Hand-packing into `out\release` (old CLAUDE.md step 6)
+  bypasses the ledger and archive.
+
+**Approval state as recorded in the ledger (owner's message of 2026-12-01)**
+| Pak | Binary (sha256) | Installed | Technical | Approved |
+|---|---|---|---|---|
+| 06 Victor | C6A09B6E39C7 | yes | pak check pass | approved, seen in-game: the reference for the look |
+| 07 Vindicta | 550F5D79F45F | yes | pak check pass | approved as art (the hand-made mesh is the one to keep); this binary not confirmed in-game |
+| 08 Ivy | 6615F9E22DC3 | yes | pak check pass | none; never seen in-game |
+| 40 Haze v5 | 2D3344979892 | yes | pak check pass | partial: overall shape and the direction of the detailed head only |
+| 41 Warden v2 | A1B2307777DD | yes | pak check pass | rejected: rough WIP, the workflow test case |
+"Technical" here means the pak check only. The stock-comparison audit (skeleton, hitboxes, physics) does not exist yet.
+
+**Found, not yet acted on**
+- `stage\pak06_victor` and `work\check\victor` hold the FBX calibration build of 2026-11-30 20:13, not the
+  installed Victor (model 178,470 bytes there, 175,462 in the pak). They are stale leftovers of the old layout;
+  so are all of `stage\`, `work\check\`, `out\scratch`, `out\test`. Do not trust them; do not delete without asking.
+- Why a helmet fix is impractical today (`lowpoly_loft.py`): one run builds every part; rings are handed out
+  from one shared triangle budget (`select_rings`), the palette is one k-means over all parts (`paint`), and all
+  closed solids go through one boolean weld (`union_solids`), so a hat setting can move the coat. The ~20 flags
+  per hero live only in this file's prose. Warden's helmet in the current WIP: band broken into patches, brim an
+  even flare instead of a front peak, badge off-centre, no chin strap.
+- Planned design (not started): `config\heroes\<hero>.json` recipe; the generator saves a cached base with a
+  per-face part name and builds named parts as separate, unwelded solids (`md.noweld` already exists); a compose
+  step replaces or adds a part from a small authored Blender file or part script and exports through the same
+  calibrated `export_fbx`; a three-column sheet (stock / installed WIP / candidate, same camera) plus a per-part
+  "what moved" report. First proof: Warden's helmet (`head_hat`) and chin strap, Haze as the regression check.
+
+**Not started**
+- Part 3 (audit against stock; leads: Ivy stone-form 120 vs 69 bones, soft-body data in four heroes, NPR outline
+  flag in the shared material) and part 4 (benchmark tooling, `docs\BENCH.md`). Two background agents were
+  briefed for these and stopped at the pause; they left no files except possibly scratch in `work\audit\`.
+  PresentMon is not downloaded (needs the owner's approval: name, source, size).
+- Part 5 (After-Update, RUNBOOK, CLAUDE.md update for the new build flow). **CLAUDE.md still describes the old
+  flow** (pack into `out\release`, check with `vpk_list.py`); update it when the flow is settled.
+
+**Nothing needs the owner's eyes yet.** No candidate was produced.
+
+**Next action**: rerun `Test-FbxRoute.ps1` (edited for the new build folders, not rerun; do it when the other
+session is not mid-edit in `lowpoly_hero.py`), update CLAUDE.md for the new build flow, then either the Warden
+recipe + part-override work (only if the owner gives the generator to this session) or parts 3-5, which do not
+touch the generator.
+
+The rest of this file is the 2026-11-30 handoff. Its commands still describe how the current paks were made,
+but wherever it says a build writes `stage\`, `work\check\` or `out\release`, the section above replaces it.
 
 **Game update 2026-11-30**: build 26996756 -> 27044539. The search-path patch survived. The stock `.vmdl` of Haze,
 Victor (`frank`), Vindicta (`hornet`) and Ivy is byte-identical between the two builds, so paks 06-08 stay valid;

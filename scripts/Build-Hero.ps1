@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Builds one low-poly model pak: stock model + new meshes -> compiled .vmdl_c -> pakNN_dir.vpk.
+  Builds one low-poly model pak as a CANDIDATE: stock model + new meshes -> compiled .vmdl_c -> pakNN_dir.vpk,
+  all inside its own folder builds\<Name>\<build id>\. Nothing else is touched.
 
 .DESCRIPTION
   Implements the compile recipe in CLAUDE.md end to end:
@@ -10,8 +11,13 @@
     4. rehost_vmdl.py: point the stock .vmdl at the new meshes
     5. resourcecompiler
     6. checks: compile result, vertex colours present, triangle budget, bone count equals stock
-    7. stage the .vmdl_c plus the compiled material files, pack, content-check the pak
-  Nothing is installed into the game; use Install-Mods.ps1 for that.
+    7. stage the .vmdl_c plus the compiled material files, pack, strict pak check (vpk_check.py)
+
+  Isolation: steps 3-5 use the CS2 addon folders, which are shared by every build of the same hero, so they
+  run under one lock and the compiled model is copied into the build folder before the lock is released.
+  Stage, check export, logs, pak and manifest.json live only in the build folder. out\release and the game
+  are never written: use Promote-Build.ps1 to make a build the release, Install-Mods.ps1 to install.
+  A failed build leaves a manifest with "result": "failed" and no pak.
 
 .PARAMETER Name
   Short label used for folder names, e.g. victor.
@@ -21,6 +27,8 @@
   One or more 'stockMeshName=full path to mesh file (.dmx or .fbx)'. Stock meshes not named are dropped.
 .PARAMETER Pak
   Pak number 1-99.
+.PARAMETER Label
+  Free text added to the build id, e.g. 'helmet' or 'calibration'.
 .PARAMETER MaterialContent
   'content-relative folder=source folder' pairs holding material sources (.vmat and images).
   Default: the shared RuneScape material from the Victor mod.
@@ -30,6 +38,10 @@
 .PARAMETER ExtraFile
   'pak-relative path=source file' pairs for already-compiled files shipped unchanged
   (.vmdl_c/.vmat_c/.vtex_c only), e.g. an ability model a mod replaced.
+.PARAMETER Recipe
+  Path of the hero recipe this build came from (recorded in the manifest with its hash).
+.PARAMETER Inputs
+  Extra 'name=file' pairs recorded in the manifest with their hashes (generator report, part files).
 .PARAMETER ListStockMeshes
   Only decompile the stock model and print its mesh names, then exit.
 
@@ -43,11 +55,14 @@ param(
     [Parameter(Mandatory)][string]$ModelPath,
     [string[]]$Mesh = @(),
     [int]$Pak = 0,
+    [string]$Label = '',
     [string[]]$MaterialContent,
     [string[]]$MaterialShip,
     [string[]]$ExtraFile = @(),
     [int]$TriangleBudget = 2500,
-    [string]$OutDir,
+    [string]$Recipe = '',
+    [string[]]$Inputs = @(),
+    [string]$BuildRoot,
     [switch]$ListStockMeshes
 )
 
@@ -65,6 +80,7 @@ function Expand-PairList {
 }
 $Mesh = Expand-PairList $Mesh
 $ExtraFile = Expand-PairList $ExtraFile
+$Inputs = Expand-PairList $Inputs
 if ($MaterialContent) { $MaterialContent = Expand-PairList $MaterialContent }
 if ($MaterialShip) { $MaterialShip = Expand-PairList $MaterialShip }
 
@@ -80,9 +96,6 @@ $modelDir = $ModelPath.Substring(0, $ModelPath.LastIndexOf('/'))
 $modelLeaf = $ModelPath.Substring($ModelPath.LastIndexOf('/') + 1)
 $winPath = $ModelPath -replace '/', '\'
 $winDir = $modelDir -replace '/', '\'
-if (-not $OutDir) { $OutDir = Join-Path $root 'out\release' }
-$logDir = Join-Path $root 'work\logs'
-New-Item -ItemType Directory -Force -Path $logDir, $OutDir | Out-Null
 
 function Invoke-Native {
     param([string]$Exe, [string[]]$ArgList, [string]$LogFile)
@@ -103,14 +116,16 @@ function Get-GlbReport {
 $cache = Join-Path $root ("cache\{0}\stock" -f $dl.BuildId)
 $stockVmdl = Join-Path $cache ("decompiled\{0}.vmdl" -f $winPath)
 $stockGlb = Join-Path $cache ("glb\{0}.glb" -f $winPath)
+$cacheLog = Join-Path $root 'work\logs'
+New-Item -ItemType Directory -Force -Path $cacheLog | Out-Null
 if (-not (Test-Path $stockVmdl)) {
     New-Item -ItemType Directory -Force -Path (Join-Path $cache 'decompiled') | Out-Null
-    [void](Invoke-Native $tools.S2V @('-i', $dl.MainPak, '-f', "$ModelPath.vmdl_c", '-d', '-o', (Join-Path $cache 'decompiled'), '-q') (Join-Path $logDir "decompile_$Name.log"))
+    [void](Invoke-Native $tools.S2V @('-i', $dl.MainPak, '-f', "$ModelPath.vmdl_c", '-d', '-o', (Join-Path $cache 'decompiled'), '-q') (Join-Path $cacheLog "decompile_$Name.log"))
 }
 if (-not (Test-Path $stockVmdl)) { Write-Result $false "stock model not found in the game: $ModelPath.vmdl_c"; exit 1 }
 if (-not (Test-Path $stockGlb)) {
     New-Item -ItemType Directory -Force -Path (Join-Path $cache 'glb') | Out-Null
-    [void](Invoke-Native $tools.S2V @('-i', $dl.MainPak, '-f', "$ModelPath.vmdl_c", '--gltf_export_format', 'glb', '-o', (Join-Path $cache 'glb'), '-q') (Join-Path $logDir "glb_$Name.log"))
+    [void](Invoke-Native $tools.S2V @('-i', $dl.MainPak, '-f', "$ModelPath.vmdl_c", '--gltf_export_format', 'glb', '-o', (Join-Path $cache 'glb'), '-q') (Join-Path $cacheLog "glb_$Name.log"))
 }
 
 $stockMeshes = @(Select-String -Path $stockVmdl -Pattern '_class = "RenderMeshFile"' -Context 0, 1 | ForEach-Object {
@@ -126,102 +141,145 @@ if ($ListStockMeshes) {
 if ($Mesh.Count -eq 0) { Write-Result $false 'no -Mesh given'; exit 1 }
 if ($Pak -lt 1 -or $Pak -gt 99) { Write-Result $false '-Pak must be 1..99'; exit 1 }
 
-# ---- 2. Deadlock pbr shader files in the tools addon ------------------------------
-$shCache = Join-Path $root ("cache\{0}\shaders" -f $dl.BuildId)
-$shSrc = Join-Path $shCache 'shaders\vfx'
-if (-not (Test-Path (Join-Path $shSrc 'pbr_pc_50_features.vcs'))) {
-    New-Item -ItemType Directory -Force -Path $shCache | Out-Null
-    [void](Invoke-Native $tools.S2V @('-i', (Join-Path $dl.Citadel 'shaders_pc_dir.vpk'), '-f', 'shaders/vfx/pbr_pc_', '-o', $shCache, '-q') (Join-Path $logDir 'shaders_extract.log'))
+# ---- the build's own folder -------------------------------------------------------
+if (-not $BuildRoot) { $BuildRoot = Join-Path $root 'builds' }
+$buildId = Get-Date -Format 'yyyyMMdd_HHmmss'
+if ($Label) { $buildId += '_' + ($Label -replace '[^A-Za-z0-9\-]', '-') }
+$build = Join-Path $BuildRoot (Join-Path $Name $buildId)
+$n = 1
+while (Test-Path $build) { $n++; $build = Join-Path $BuildRoot (Join-Path $Name ("{0}_{1}" -f $buildId, $n)) }
+$logDir = Join-Path $build 'logs'
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+$started = Get-Date
+
+$stockCrc = (Get-StockCrc -Path "$ModelPath.vmdl_c")["$ModelPath.vmdl_c"]
+$manifest = [ordered]@{
+    name       = $Name
+    build_id   = (Split-Path -Leaf $build)
+    label      = $Label
+    result     = 'running'
+    started    = $started.ToString('s')
+    pak        = $Pak
+    model      = "$ModelPath.vmdl_c"
+    game_build = $dl.BuildId
+    stock_crc  = $stockCrc
+    pipeline   = (Get-PipelineVersion)
+    recipe     = $null
+    inputs     = [ordered]@{ meshes = @(); extra_files = @(); other = @(); materials_ship = @() }
+    checks     = [ordered]@{}
+    outputs    = [ordered]@{}
+    problems   = @()
 }
-if (-not (Test-Path (Join-Path $shSrc 'pbr_pc_50_features.vcs'))) { Write-Result $false 'could not extract Deadlock pbr shader files'; exit 1 }
-$shDst = Join-Path $cs.GameAddon 'shaders\vfx'
-New-Item -ItemType Directory -Force -Path $shDst | Out-Null
-foreach ($f in Get-ChildItem $shSrc -Filter 'pbr_pc_*') {
-    $d = Join-Path $shDst $f.Name
-    if (-not (Test-Path $d) -or ((Get-Item $d).Length -ne $f.Length)) { Copy-Item $f.FullName $d -Force }
+if ($Recipe) { $manifest.recipe = [ordered]@{ path = $Recipe; sha256 = (Get-Sha256 $Recipe) } }
+function Save-Manifest {
+    [IO.File]::WriteAllText((Join-Path $build 'manifest.json'), ($manifest | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
+}
+function Stop-Build {
+    param([string]$Message, [string[]]$Detail = @())
+    $manifest.result = 'failed'
+    $manifest.problems = @($Message) + @($Detail)
+    $manifest.finished = (Get-Date).ToString('s')
+    Save-Manifest
+    $Detail | ForEach-Object { Write-Output ("  {0}" -f $_) }
+    Write-Result $false ("{0} ({1}); nothing packed, release untouched" -f $Message, $build)
+    exit 1
+}
+Save-Manifest
+
+foreach ($pair in $Inputs) {
+    $k, $f = $pair -split '=', 2
+    if (Test-Path -LiteralPath $f) { $manifest.inputs.other += [ordered]@{ name = $k; path = $f; sha256 = (Get-Sha256 $f) } }
 }
 
-# ---- 3. material sources + meshes into the content addon ----------------------------
-if (-not $MaterialContent) { $MaterialContent = @('materials=' + (Join-Path $root 'work\ref\victor\decompiled\materials')) }
-if (-not $MaterialShip) { $MaterialShip = @('materials=' + (Join-Path $root 'work\ref\victor\raw\materials')) }
-foreach ($pair in $MaterialContent) {
-    $rel, $src = $pair -split '=', 2
-    if (-not (Test-Path $src)) { Write-Result $false "material source folder missing: $src"; exit 1 }
-    $dst = Join-Path $cs.ContentAddon ($rel -replace '/', '\')
-    foreach ($f in Get-ChildItem $src -Recurse -File | Where-Object { $_.Extension -in '.vmat', '.png', '.tga', '.exr', '.txt', '.json' }) {
-        $t = Join-Path $dst $f.FullName.Substring($src.TrimEnd('\').Length + 1)
-        New-Item -ItemType Directory -Force -Path (Split-Path $t) | Out-Null
-        Copy-Item $f.FullName $t -Force
+$compiledPrivate = Join-Path $build "compiled\$modelLeaf.vmdl_c"
+New-Item -ItemType Directory -Force -Path (Split-Path $compiledPrivate) | Out-Null
+
+$lock = Enter-BuildLock
+try {
+    # ---- 2. Deadlock pbr shader files in the tools addon ------------------------------
+    $shCache = Join-Path $root ("cache\{0}\shaders" -f $dl.BuildId)
+    $shSrc = Join-Path $shCache 'shaders\vfx'
+    if (-not (Test-Path (Join-Path $shSrc 'pbr_pc_50_features.vcs'))) {
+        New-Item -ItemType Directory -Force -Path $shCache | Out-Null
+        [void](Invoke-Native $tools.S2V @('-i', (Join-Path $dl.Citadel 'shaders_pc_dir.vpk'), '-f', 'shaders/vfx/pbr_pc_', '-o', $shCache, '-q') (Join-Path $logDir 'shaders_extract.log'))
     }
-}
+    if (-not (Test-Path (Join-Path $shSrc 'pbr_pc_50_features.vcs'))) { Stop-Build 'could not extract Deadlock pbr shader files' }
+    $shDst = Join-Path $cs.GameAddon 'shaders\vfx'
+    foreach ($f in Get-ChildItem $shSrc -Filter 'pbr_pc_*') { [void](Copy-IfChanged $f.FullName (Join-Path $shDst $f.Name)) }
 
-$contentModelDir = Join-Path $cs.ContentAddon $winDir
-New-Item -ItemType Directory -Force -Path (Join-Path $contentModelDir 'lowpoly') | Out-Null
-$meshArgs = @()
-foreach ($spec in $Mesh) {
-    $mname, $mfile = $spec -split '=', 2
-    if (-not (Test-Path $mfile)) { Write-Result $false "mesh file missing: $mfile"; exit 1 }
-    if ($stockMeshes -notcontains $mname) { Write-Result $false ("'{0}' is not a stock mesh name. Stock has: {1}" -f $mname, ($stockMeshes -join ', ')); exit 1 }
-    $ext = [IO.Path]::GetExtension($mfile)
-    $leaf = "{0}_{1}{2}" -f $Name, $mname, $ext
-    Copy-Item $mfile (Join-Path $contentModelDir "lowpoly\$leaf") -Force
-    $meshArgs += @('--mesh', ("{0}={1}/lowpoly/{2}" -f $mname, $modelDir, $leaf))
-}
-
-# ---- 4. rehost ----------------------------------------------------------------------
-$outVmdl = Join-Path $cs.ContentAddon "$winPath.vmdl"
-$old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-$rh = & $tools.Python -I (Join-Path $PSScriptRoot 'rehost_vmdl.py') --stock $stockVmdl --out $outVmdl @meshArgs 2>&1
-$rhCode = $LASTEXITCODE
-$ErrorActionPreference = $old
-$rh | ForEach-Object { Write-Output ("  rehost: {0}" -f $_) }
-if ($rhCode -ne 0) { Write-Result $false 'rehost_vmdl.py failed'; exit 1 }
-
-# ---- 4b. stock support files the .vmdl still references (animations, hulls, bind pose) ---
-$decompRoot = Join-Path $cache 'decompiled'
-$refs = @(Select-String -Path $outVmdl -Pattern '^\s*\w*file\w*\s*=\s*"([^"]+\.(dmx|fbx|vmdl_prefab|vsnap))"' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
-$copiedSupport = 0; $missingSupport = @()
-foreach ($r in $refs) {
-    $relWin = $r -replace '/', '\'
-    $dst = Join-Path $cs.ContentAddon $relWin
-    $src = Join-Path $decompRoot $relWin
-    if (Test-Path $src) {
-        if (-not (Test-Path $dst) -or ((Get-Item $dst).Length -ne (Get-Item $src).Length)) {
-            New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
-            Copy-Item $src $dst -Force
-            $copiedSupport++
+    # ---- 3. material sources + meshes into the content addon ----------------------------
+    if (-not $MaterialContent) { $MaterialContent = @('materials=' + (Join-Path $root 'work\ref\victor\decompiled\materials')) }
+    if (-not $MaterialShip) { $MaterialShip = @('materials=' + (Join-Path $root 'work\ref\victor\raw\materials')) }
+    foreach ($pair in $MaterialContent) {
+        $rel, $src = $pair -split '=', 2
+        if (-not (Test-Path $src)) { Stop-Build "material source folder missing: $src" }
+        $dst = Join-Path $cs.ContentAddon ($rel -replace '/', '\')
+        foreach ($f in Get-ChildItem $src -Recurse -File | Where-Object { $_.Extension -in '.vmat', '.png', '.tga', '.exr', '.txt', '.json' }) {
+            [void](Copy-IfChanged $f.FullName (Join-Path $dst $f.FullName.Substring($src.TrimEnd('\').Length + 1)))
         }
-    } elseif (-not (Test-Path $dst)) { $missingSupport += $r }
-}
-Write-Output ("  support files: {0} referenced, {1} copied" -f $refs.Count, $copiedSupport)
-if ($missingSupport.Count -gt 0) {
-    $missingSupport | Select-Object -First 5 | ForEach-Object { Write-Output ("  missing: {0}" -f $_) }
-    Write-Result $false ("{0} referenced source file(s) not found" -f $missingSupport.Count)
-    exit 1
-}
+    }
 
-# ---- 5. compile ---------------------------------------------------------------------
-$compiled = Join-Path $cs.GameAddon "$winPath.vmdl_c"
-if (Test-Path $compiled) { Remove-Item $compiled -Force }
-$log = Join-Path $logDir "compile_$Name.log"
-[void](Invoke-Native $cs.ResourceCompiler @('-nop4', '-f', '-i', $outVmdl) $log)
-$summary = Select-String -Path $log -Pattern '(\d+) compiled, (\d+) failed' | Select-Object -Last 1
-$failed = -1
-if ($summary) { $failed = [int]$summary.Matches[0].Groups[2].Value }
-$errors = @(Select-String -Path $log -Pattern 'RESOURCE COMPILE ERROR|No valid vcs|\[FAIL\]' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 8)
-if ($failed -ne 0 -or $errors.Count -gt 0 -or -not (Test-Path $compiled)) {
-    $errors | ForEach-Object { Write-Output ("  {0}" -f $_) }
-    Write-Result $false "compile failed, see $log"
-    exit 1
-}
+    $contentModelDir = Join-Path $cs.ContentAddon $winDir
+    New-Item -ItemType Directory -Force -Path (Join-Path $contentModelDir 'lowpoly') | Out-Null
+    $meshArgs = @()
+    foreach ($spec in $Mesh) {
+        $mname, $mfile = $spec -split '=', 2
+        if (-not (Test-Path $mfile)) { Stop-Build "mesh file missing: $mfile" }
+        if ($stockMeshes -notcontains $mname) { Stop-Build ("'{0}' is not a stock mesh name. Stock has: {1}" -f $mname, ($stockMeshes -join ', ')) }
+        $ext = [IO.Path]::GetExtension($mfile)
+        $leaf = "{0}_{1}{2}" -f $Name, $mname, $ext
+        Copy-Item $mfile (Join-Path $contentModelDir "lowpoly\$leaf") -Force
+        $meshArgs += @('--mesh', ("{0}={1}/lowpoly/{2}" -f $mname, $modelDir, $leaf))
+        $manifest.inputs.meshes += [ordered]@{ stock_mesh = $mname; path = (Resolve-Path $mfile).Path; sha256 = (Get-Sha256 $mfile); bytes = (Get-Item $mfile).Length }
+    }
+
+    # ---- 4. rehost ----------------------------------------------------------------------
+    $outVmdl = Join-Path $cs.ContentAddon "$winPath.vmdl"
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $rh = & $tools.Python -I (Join-Path $PSScriptRoot 'rehost_vmdl.py') --stock $stockVmdl --out $outVmdl @meshArgs 2>&1
+    $rhCode = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    $rh | ForEach-Object { "$_" } | Set-Content (Join-Path $logDir 'rehost.log')
+    $rh | ForEach-Object { Write-Output ("  rehost: {0}" -f $_) }
+    if ($rhCode -ne 0) { Stop-Build 'rehost_vmdl.py failed' }
+    Copy-Item $outVmdl (Join-Path $build "$modelLeaf.vmdl") -Force
+
+    # ---- 4b. stock support files the .vmdl still references (animations, hulls, bind pose) ---
+    $decompRoot = Join-Path $cache 'decompiled'
+    $refs = @(Select-String -Path $outVmdl -Pattern '^\s*\w*file\w*\s*=\s*"([^"]+\.(dmx|fbx|vmdl_prefab|vsnap))"' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
+    $copiedSupport = 0; $missingSupport = @()
+    foreach ($r in $refs) {
+        $relWin = $r -replace '/', '\'
+        $dst = Join-Path $cs.ContentAddon $relWin
+        $src = Join-Path $decompRoot $relWin
+        if (Test-Path $src) { if (Copy-IfChanged $src $dst) { $copiedSupport++ } }
+        elseif (-not (Test-Path $dst)) { $missingSupport += $r }
+    }
+    Write-Output ("  support files: {0} referenced, {1} copied" -f $refs.Count, $copiedSupport)
+    if ($missingSupport.Count -gt 0) {
+        Stop-Build ("{0} referenced source file(s) not found" -f $missingSupport.Count) @($missingSupport | Select-Object -First 5 | ForEach-Object { "missing: $_" })
+    }
+
+    # ---- 5. compile ---------------------------------------------------------------------
+    $compiled = Join-Path $cs.GameAddon "$winPath.vmdl_c"
+    if (Test-Path $compiled) { Remove-Item $compiled -Force }
+    $log = Join-Path $logDir 'compile.log'
+    [void](Invoke-Native $cs.ResourceCompiler @('-nop4', '-f', '-i', $outVmdl) $log)
+    $summary = Select-String -Path $log -Pattern '(\d+) compiled, (\d+) failed' | Select-Object -Last 1
+    $failed = -1
+    if ($summary) { $failed = [int]$summary.Matches[0].Groups[2].Value }
+    $errors = @(Select-String -Path $log -Pattern 'RESOURCE COMPILE ERROR|No valid vcs|\[FAIL\]' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 8)
+    if ($failed -ne 0 -or $errors.Count -gt 0 -or -not (Test-Path $compiled)) { Stop-Build "compile failed, see $log" $errors }
+    # from here on the build works on its own copy; the shared folders are free for the next build
+    Copy-Item $compiled $compiledPrivate -Force
+} finally { Exit-BuildLock $lock }
 
 # ---- 6. checks ----------------------------------------------------------------------
-$chk = Join-Path $root "work\check\$Name"
-if (Test-Path $chk) { Remove-Item $chk -Recurse -Force }
+$chk = Join-Path $build 'check'
 New-Item -ItemType Directory -Force -Path $chk | Out-Null
 $chkGlb = Join-Path $chk "$modelLeaf.glb"
-[void](Invoke-Native $tools.S2V @('-i', $compiled, '--gltf_export_format', 'glb', '-o', $chkGlb, '--game', $dl.Citadel, '-q') (Join-Path $logDir "check_$Name.log"))
-if (-not (Test-Path $chkGlb)) { Write-Result $false 'could not export the compiled model for checking'; exit 1 }
+[void](Invoke-Native $tools.S2V @('-i', $compiledPrivate, '--gltf_export_format', 'glb', '-o', $chkGlb, '--game', $dl.Citadel, '-q') (Join-Path $logDir 'check_export.log'))
+if (-not (Test-Path $chkGlb)) { Stop-Build 'could not export the compiled model for checking' }
 $rep = Get-GlbReport $chkGlb
 $stockRep = $null
 if (Test-Path $stockGlb) { $stockRep = Get-GlbReport $stockGlb }
@@ -236,47 +294,70 @@ $skeletonBones = @(Select-String -Path $stockVmdl -Pattern '_class = "Bone"').Co
 if ($rep.bones -ne $skeletonBones -and -not ($stockRep -and $rep.bones -eq $stockRep.bones)) {
     $problems += ("bone count {0} differs from the stock skeleton's {1}" -f $rep.bones, $skeletonBones)
 }
+$manifest.checks = [ordered]@{
+    triangles = $rep.triangles; vertices = $rep.vertices; draw_calls = @($rep.meshes).Count; bones = $rep.bones
+    triangle_budget = $TriangleBudget; stock_skeleton_bones = $skeletonBones
+    vertex_colours = ($noColor.Count -eq 0)
+}
+if ($stockRep) { $manifest.checks.stock = [ordered]@{ triangles = $stockRep.triangles; vertices = $stockRep.vertices; draw_calls = @($stockRep.meshes).Count } }
 
-Write-Output ("  result : {0} triangles, {1} vertices, {2} draw call(s), {3} bones, {4:N0} bytes" -f $rep.triangles, $rep.vertices, @($rep.meshes).Count, $rep.bones, (Get-Item $compiled).Length)
+Write-Output ("  result : {0} triangles, {1} vertices, {2} draw call(s), {3} bones, {4:N0} bytes" -f $rep.triangles, $rep.vertices, @($rep.meshes).Count, $rep.bones, (Get-Item $compiledPrivate).Length)
 if ($stockRep) {
     Write-Output ("  stock  : {0} triangles, {1} vertices, {2} draw call(s), {3} bones" -f $stockRep.triangles, $stockRep.vertices, @($stockRep.meshes).Count, $stockRep.bones)
 }
-if ($problems.Count -gt 0) {
-    $problems | ForEach-Object { Write-Output ("  PROBLEM: {0}" -f $_) }
-    Write-Result $false "$Name failed its checks; nothing packed"
-    exit 1
-}
+if ($problems.Count -gt 0) { Stop-Build "$Name failed its checks" @($problems | ForEach-Object { "PROBLEM: $_" }) }
 
 # ---- 7. stage + pack ----------------------------------------------------------------
-$stage = Join-Path $root ("stage\pak{0:D2}_{1}" -f $Pak, $Name)
-if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+$stage = Join-Path $build 'stage'
 New-Item -ItemType Directory -Force -Path (Join-Path $stage $winDir) | Out-Null
-Copy-Item $compiled (Join-Path $stage "$winPath.vmdl_c")
+Copy-Item $compiledPrivate (Join-Path $stage "$winPath.vmdl_c")
 foreach ($pair in $MaterialShip) {
     $rel, $src = $pair -split '=', 2
-    if (-not (Test-Path $src)) { Write-Result $false "compiled material folder missing: $src"; exit 1 }
+    if (-not (Test-Path $src)) { Stop-Build "compiled material folder missing: $src" }
     $dst = Join-Path $stage ($rel -replace '/', '\')
     New-Item -ItemType Directory -Force -Path $dst | Out-Null
-    Get-ChildItem $src -File | Where-Object { $_.Name -match '\.(vmat_c|vtex_c)$' } | ForEach-Object { Copy-Item $_.FullName $dst -Force }
+    Get-ChildItem $src -File | Where-Object { $_.Name -match '\.(vmat_c|vtex_c)$' } | ForEach-Object {
+        Copy-Item $_.FullName $dst -Force
+        $manifest.inputs.materials_ship += [ordered]@{ path = ("{0}/{1}" -f $rel, $_.Name); sha256 = (Get-Sha256 $_.FullName) }
+    }
 }
 # Already-compiled files shipped as-is: 'pak-relative path=source file' (model/material/texture only).
 foreach ($pair in $ExtraFile) {
     $rel, $src = $pair -split '=', 2
-    if (-not (Test-Path $src)) { Write-Result $false "extra file missing: $src"; exit 1 }
-    if ($rel -notmatch '\.(vmdl_c|vmat_c|vtex_c)$') { Write-Result $false "extra file type not allowed: $rel"; exit 1 }
+    if (-not (Test-Path $src)) { Stop-Build "extra file missing: $src" }
+    if ($rel -notmatch '\.(vmdl_c|vmat_c|vtex_c)$') { Stop-Build "extra file type not allowed: $rel" }
     $dst = Join-Path $stage ($rel -replace '/', '\')
     New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
     Copy-Item $src $dst -Force
+    $manifest.inputs.extra_files += [ordered]@{ path = $rel; source = $src; sha256 = (Get-Sha256 $src) }
 }
-$pakFile = Join-Path $OutDir ("pak{0:D2}_dir.vpk" -f $Pak)
-if (Test-Path $pakFile) { Remove-Item $pakFile -Force }
-[void](Invoke-Native $tools.S2V @('-i', $stage, '--vpk_create', $pakFile, '-q') (Join-Path $logDir "pack_$Name.log"))
-if (-not (Test-Path $pakFile)) { Write-Result $false 'packing failed'; exit 1 }
-$old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-$vl = & $tools.Python -I (Join-Path $PSScriptRoot 'vpk_list.py') $pakFile 2>&1
-$vlCode = $LASTEXITCODE
-$ErrorActionPreference = $old
-if ($vlCode -ne 0) { $vl | Select-Object -Last 4 | ForEach-Object { Write-Output ("  {0}" -f $_) }; Write-Result $false 'pak content check failed'; exit 1 }
+# Pack under a temporary name; the pak only gets its real name after the strict check passed.
+$pakFile = Join-Path $build ("pak{0:D2}_dir.vpk" -f $Pak)
+$pakTmp = Join-Path $build ("unchecked_{0:D2}_dir.vpk" -f $Pak)
+[void](Invoke-Native $tools.S2V @('-i', $stage, '--vpk_create', $pakTmp, '-q') (Join-Path $logDir 'pack.log'))
+if (-not (Test-Path $pakTmp)) { Stop-Build 'packing failed' }
+$t = Test-Pak -Path $pakTmp
+$t.Lines | Set-Content (Join-Path $logDir 'pak_check.log')
+if (-not $t.Ok) {
+    Remove-Item $pakTmp -Force
+    Stop-Build 'pak content check failed' @($t.Lines | Select-Object -Last 8)
+}
+Move-Item $pakTmp $pakFile
 
-Write-Result $true ("{0} -> {1} ({2:N0} bytes)" -f $Name, $pakFile, (Get-Item $pakFile).Length)
+$manifest.outputs = [ordered]@{
+    pak          = (Split-Path -Leaf $pakFile)
+    pak_sha256   = (Get-Sha256 $pakFile)
+    pak_bytes    = (Get-Item $pakFile).Length
+    vmdl_c_sha256 = (Get-Sha256 $compiledPrivate)
+    vmdl_c_bytes = (Get-Item $compiledPrivate).Length
+    check_glb    = "check\$modelLeaf.glb"
+}
+$manifest.result = 'built'
+$manifest.finished = (Get-Date).ToString('s')
+$manifest.seconds = [int]((Get-Date) - $started).TotalSeconds
+Save-Manifest
+[IO.File]::WriteAllText((Join-Path (Split-Path -Parent $build) 'latest.txt'), (Split-Path -Leaf $build))
+
+Write-Output ("  build  : {0}" -f $build)
+Write-Result $true ("{0} candidate -> {1} ({2:N0} bytes, sha256 {3})" -f $Name, $pakFile, (Get-Item $pakFile).Length, $manifest.outputs.pak_sha256.Substring(0, 12))
 exit 0
