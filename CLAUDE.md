@@ -154,13 +154,22 @@ Three separate things, never inferred from one another: **installed** (what is i
   pak it replaces in `releases\archive\` and writes a ledger record with approval = none.
   **Promotion and installation are the owner's decision; do not do either unasked.**
 - `Install-Mods.ps1 -Source out\release [-Include pak41] [-WhatIf]` copies to addons after the strict check;
-  roll back with `Uninstall-Mods.ps1` and `Patch-GameInfo.ps1 -Disable`.
+  roll back with `Uninstall-Mods.ps1` and `Patch-GameInfo.ps1 -Disable`. A machine without Python (the laptop)
+  installs only paks listed in `out\release\release.json`; `Promote-Build.ps1 -ListOnly` writes that list for the
+  current release without changing a pak, the ledger or an approval.
 - `Get-ModState.ps1` prints installed / technical / approved per slot. `Set-Approval.ps1` records a verdict;
   use it only with the owner's actual words and scope (approving a head is not approving the hero).
 - `releases\ledger.json` is the record of every pak binary: hashes, sources, command, approval history.
 - `tests\Test-Safety.ps1` must pass after any change to these scripts or to `DeadlockCommon.psm1`.
 - One writer per file. If two sessions work in this folder, only one of them edits the generator
   (`lowpoly_hero.py`, `lowpoly_loft.py`) at a time; say so in `docs\HANDOFF.md`.
+
+## Measuring speed (since 2026-12-03)
+
+`docs\BENCH.md` is the procedure. `Start-Benchmark.ps1 -Label stock|mod -Scene <name>` stores one run in
+`bench\runs\` with the raw capture and the exact installed state; `Compare-Bench.ps1` prints the comparison and
+writes `bench\reports\<id>.md`. Triangle counts are geometry, not speed: only a `bench\reports\` file may be
+quoted for a speed claim, with its machine and scene. `tests\Test-Bench.ps1` must pass after changing either script.
 
 ## Pak numbers (01-99, lower number wins a conflict)
 

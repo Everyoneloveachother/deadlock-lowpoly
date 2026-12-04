@@ -125,6 +125,33 @@ try {
             $led = @((Get-Content $env:DLP_LEDGER -Raw | ConvertFrom-Json).paks)
             $rec = $led | Where-Object { $_.sha256 -eq $newSha }
             Check ($rec -and $rec.approval.status -eq 'none' -and $rec.technical.pak_check -eq 'pass') 'promote records technical = pass and approval = none (never approves by itself)'
+            # -ListOnly: writes only release.json (the list a machine without Python installs from), and
+            # that list must name exactly the paks in the folder with their real hashes
+            $rj = Join-Path $rel2 'release.json'
+            Remove-Item $rj -ErrorAction SilentlyContinue
+            $pakState = (@(Get-ChildItem $rel2 -Filter 'pak*_dir.vpk' | Sort-Object Name | ForEach-Object { $_.Name + ':' + (Get-Sha256 $_.FullName) }) -join ' ')
+            $ledState = Get-Sha256 $env:DLP_LEDGER
+            $r = Run 'Promote-Build.ps1' @('-ListOnly', '-ReleaseDir', $rel2, '-WhatIf')
+            Check ($r.Code -eq 0 -and -not (Test-Path $rj)) 'promote -ListOnly -WhatIf checks the release set and writes nothing'
+            $r = Run 'Promote-Build.ps1' @('-ListOnly', '-ReleaseDir', $rel2)
+            $listed = ''
+            if (Test-Path $rj) { $listed = (@((Get-Content $rj -Raw | ConvertFrom-Json).paks.PSObject.Properties | Sort-Object Name | ForEach-Object { $_.Name + ':' + $_.Value.sha256 }) -join ' ') }
+            $pakNow = (@(Get-ChildItem $rel2 -Filter 'pak*_dir.vpk' | Sort-Object Name | ForEach-Object { $_.Name + ':' + (Get-Sha256 $_.FullName) }) -join ' ')
+            Check ($r.Code -eq 0 -and $listed -eq $pakState -and $pakNow -eq $pakState -and (Get-Sha256 $env:DLP_LEDGER) -eq $ledState) 'promote -ListOnly writes release.json matching the paks; paks and ledger unchanged'
+            # the laptop has no Python: the installer must then go by release.json and nothing else
+            $env:DLP_PYTHON = Join-Path $work 'no_python_here.exe'
+            try {
+                $r = Run 'Install-Mods.ps1' @('-Source', $rel2, '-Include', 'pak06', '-WhatIf')
+                Check ($r.Code -eq 0 -and (@($r.Lines | Where-Object { $_ -match 'match release\.json' }).Count -eq 1) -and (Same $before (Snapshot))) 'without Python: a pak listed in release.json passes the install check (dry run, nothing changed)'
+                $rel3 = Join-Path $work 'release_tampered'; Copy-Item $rel2 $rel3 -Recurse
+                $p6 = Join-Path $rel3 'pak06_dir.vpk'
+                $bytes = [IO.File]::ReadAllBytes($p6); $bytes[400] = $bytes[400] -bxor 0xFF; [IO.File]::WriteAllBytes($p6, $bytes)
+                $r = Run 'Install-Mods.ps1' @('-Source', $rel3, '-Include', 'pak06')
+                Check ($r.Code -ne 0 -and (Same $before (Snapshot))) 'without Python: a pak that differs from release.json is refused; addons unchanged'
+                Remove-Item (Join-Path $rel3 'release.json')
+                $r = Run 'Install-Mods.ps1' @('-Source', $rel3, '-Include', 'pak07')
+                Check ($r.Code -ne 0 -and (Same $before (Snapshot))) 'without Python and without release.json nothing is installed'
+            } finally { Remove-Item Env:\DLP_PYTHON -ErrorAction SilentlyContinue }
         } finally { Remove-Item Env:\DLP_LEDGER, Env:\DLP_ARCHIVE -ErrorAction SilentlyContinue }
         Check (Same $before (Snapshot)) 'after all of the above: real release, addons, ledger and archive untouched'
     } else { Write-Output 'NOTE: -Quick given, the compile-based isolation tests were skipped.' }

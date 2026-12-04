@@ -94,13 +94,33 @@ the game's addons folder and `out\release` are byte-identical to how they were f
 - Not checked: the changed files' effect on anything else (shaders live in another archive; `Build-Hero.ps1`
   recopies them by hash).
 
-**Helpers started 2026-12-03 (background subagents of the lead; results not in yet)**
-- Audit against stock: writes only `scripts\model_audit.py`, `docs\AUDIT.md`, `work\audit\`.
-- Benchmark tooling: writes only `scripts\Start-Benchmark.ps1`, `scripts\Compare-Bench.ps1`,
-  `scripts\tests\Test-Bench.ps1`, `docs\BENCH.md`, `bench\`. It will report the PresentMon file name, source
-  and size; the download itself needs the owner's approval.
-- If this section still says "results not in yet" in a later session, those files may be half-written: check
-  them before trusting them.
+**Helpers started 2026-12-03 (background subagents of the lead)**
+- Audit against stock: writes only `scripts\model_audit.py`, `docs\AUDIT.md`, `work\audit\`. **Result not in
+  yet.** If this still says so in a later session, those files may be half-written: check them before trusting
+  them. `scripts\model_audit.py` is in the folder, unreviewed and uncommitted.
+- Benchmark tooling: **in, reviewed by the lead, committed.** `scripts\Start-Benchmark.ps1` (stores one run with
+  the raw capture and the exact state: paks with hashes, game build, settings hash, machine, mains/battery;
+  refuses a label that does not match what is installed; read-only towards the game),
+  `scripts\Compare-Bench.ps1` (per run and per label: average, median, p95, p99, 1% and 0.1% lows, run-to-run
+  spread; a verdict only with 3 usable runs per label, no overlap and a difference above the noise; refuses to
+  compare across changed settings, game build, `gameinfo.gi` or pak set), `scripts\tests\Test-Bench.ps1`
+  (26 of 26 PASS, rerun by the lead), `docs\BENCH.md` (the owner's procedure, scenes, decision table).
+  - **Nothing has been measured.** No capture tool is on the machine and the game was not started.
+  - PresentMon is not downloaded. For the owner's approval: `PresentMon-2.6.0-x64.exe`, 980,320 bytes, from
+    `https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe` (Intel's
+    GameTechDev repository), SHA-256 per the release page `b2a706bc...88f1af`; it goes in `tools\presentmon\`.
+  - Unverified, to be settled in the owner's 15-minute dry run (`docs\BENCH.md` section 4): the console lines
+    for the hero scene (`citadel_create_unit hero_<name>`), `setpos`/`getpos`, the console key, the hero names,
+    the real PresentMon's options and column names (tested only against a stand-in), whether replays can be
+    used. The scripts' handling of real PresentMon output is therefore unproven until the first real capture.
+  - The desktop runs at `fps_max` 440 with render scale 0.75 and may sit at the limit; the laptop is where the
+    result counts.
+- Found by the benchmark helper and fixed by the lead: the laptop (no Python) installs only paks listed in
+  `out\release\release.json`, and that file was written only by a promotion, of which there has been none since
+  the new flow. `Promote-Build.ps1 -ListOnly` now runs the strict check on the paks in the release and writes
+  the list without changing a pak, a ledger record or an approval. It has been run: `release.json` lists the
+  five current paks. `Test-Safety.ps1` gained five checks for this and for the no-Python install path
+  (simulated with the test hook `DLP_PYTHON`); 20 of 20 PASS. The real laptop has not been tried.
 
 **Approval state as recorded in the ledger (owner's message of 2026-12-01)**
 | Pak | Binary (sha256) | Installed | Technical | Approved |
@@ -127,21 +147,21 @@ the game's addons folder and `out\release` are byte-identical to how they were f
   calibrated `export_fbx`; a three-column sheet (stock / installed WIP / candidate, same camera) plus a per-part
   "what moved" report. First proof: Warden's helmet (`head_hat`) and chin strap, Haze as the regression check.
 
-**Not started**
+**Not finished**
 - Part 3 (audit against stock; leads: Ivy stone-form 120 vs 69 bones, soft-body data in four heroes, NPR outline
-  flag in the shared material) and part 4 (benchmark tooling, `docs\BENCH.md`). Two background agents were
-  briefed for these and stopped at the pause; they left no files except possibly scratch in `work\audit\`.
-  PresentMon is not downloaded (needs the owner's approval: name, source, size).
-- Part 5 (After-Update, RUNBOOK, CLAUDE.md update for the new build flow). **CLAUDE.md still describes the old
-  flow** (pack into `out\release`, check with `vpk_list.py`); update it when the flow is settled.
+  flag in the shared material): the helper is still working (see above).
+- Part 4: the tooling exists; the measurement itself needs the owner (PresentMon approval, the dry run, then
+  the stock and mod sessions on the laptop: about 50 minutes for three scenes).
+- Part 5: After-Update handling as a script (compare the stock model CRCs of the five heroes after a game
+  update) and a short RUNBOOK of the routine commands. CLAUDE.md describes the new build flow.
 
 **Needs the owner's eyes: Warden candidate `builds\warden\20261203_214321_v3\sheet\`** (see above).
+**Needs the owner's decision: the PresentMon download** (file, source and size above).
 
 **Next action**: wait for the owner's verdict on Warden candidate `20261203_214321_v3` and change only the
 parts they name (edit `config\heroes\warden.json`, rerun `Make-Hero.ps1`). Do not promote or install it
-unasked. Review the two helpers' output when it arrives and run their tests before recording anything as
-done (their files `scripts\model_audit.py`, `Start-Benchmark.ps1`, `Compare-Bench.ps1`, `tests\Test-Bench.ps1`
-are in the folder but unreviewed and uncommitted).
+unasked. When the audit helper reports: review `scripts\model_audit.py` and `docs\AUDIT.md`, rerun it on the
+five release paks, then record and commit.
 
 The rest of this file is the 2026-11-30 handoff. Its commands still describe how the current paks were made,
 but wherever it says a build writes `stage\`, `work\check\` or `out\release`, the section above replaces it.

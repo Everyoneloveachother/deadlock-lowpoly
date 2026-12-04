@@ -102,6 +102,8 @@ function Get-ToolPaths {
         $cand = Get-ChildItem (Split-Path $blender) -Filter python.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($cand) { $py = $cand.FullName }
     }
+    # Test hook (tests\Test-Safety.ps1): point at a missing file to act like the laptop, which has no Python.
+    if ($env:DLP_PYTHON) { $py = $env:DLP_PYTHON }
     return [pscustomobject]@{
         S2V     = Join-Path $root 'tools\s2v\Source2Viewer-CLI.exe'
         Blender = $blender

@@ -14,14 +14,21 @@
 .PARAMETER Build
   A build folder (builds\<name>\<id>) or just <name>, meaning that hero's latest build.
 
+.PARAMETER ListOnly
+  Promotes nothing. Runs the strict check on the paks that are in the release now and (re)writes release.json.
+
 .EXAMPLE
+  .\Promote-Build.ps1 -ListOnly
   .\Promote-Build.ps1 -Build warden -WhatIf
   .\Promote-Build.ps1 -Build builds\warden\20261201_153000_helmet -Note 'helmet pass'
 #>
-[CmdletBinding(SupportsShouldProcess = $true)]
+[CmdletBinding(SupportsShouldProcess = $true, DefaultParameterSetName = 'Promote')]
 param(
-    [Parameter(Mandatory)][string]$Build,
-    [string]$Note = '',
+    [Parameter(Mandatory, ParameterSetName = 'Promote')][string]$Build,
+    [Parameter(ParameterSetName = 'Promote')][string]$Note = '',
+    # Only (re)write release.json for the paks that are in the release now, after the strict check.
+    # Changes no pak and no ledger record. Needed before carrying out\release to a machine without Python.
+    [Parameter(Mandatory, ParameterSetName = 'List')][switch]$ListOnly,
     [string]$ReleaseDir
 )
 Set-StrictMode -Version 2
@@ -33,6 +40,32 @@ $WhatIfPreference = $false
 Import-Module (Join-Path $PSScriptRoot 'DeadlockCommon.psm1') -Force
 $root = Get-ProjectRoot
 if (-not $ReleaseDir) { $ReleaseDir = Join-Path $root 'out\release' }
+
+# release.json: what out\release must contain, for a machine that has no Python to run the strict check
+function Write-ReleaseList {
+    $set = [ordered]@{}
+    foreach ($p in Get-ChildItem -LiteralPath $ReleaseDir -Filter 'pak*_dir.vpk' | Sort-Object Name) {
+        $set[$p.Name] = [ordered]@{ sha256 = (Get-Sha256 $p.FullName); bytes = $p.Length }
+    }
+    [IO.File]::WriteAllText((Join-Path $ReleaseDir 'release.json'), ([ordered]@{ written = (Get-Date).ToString('s'); paks = $set } | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
+}
+
+if ($ListOnly) {
+    $all = @()
+    if (Test-Path -LiteralPath $ReleaseDir) { $all = @(Get-ChildItem -LiteralPath $ReleaseDir -Filter 'pak*_dir.vpk' | Sort-Object Name) }
+    if ($all.Count -eq 0) { Write-Result $false "no paks in $ReleaseDir; nothing listed"; exit 1 }
+    $t = Test-Pak -Path @($all | ForEach-Object { $_.FullName })
+    if (-not $t.Ok) {
+        $t.Lines | Where-Object { $_ -match 'PROBLEM|CONFLICT|FAIL' } | Select-Object -First 10 | ForEach-Object { Write-Output "  $_" }
+        Write-Result $false 'the release set fails the pak check; release.json not written'
+        exit 1
+    }
+    foreach ($p in $all) { Write-Output ("  {0}  {1}  {2} bytes" -f $p.Name, (Get-Sha256 $p.FullName).Substring(0, 12), $p.Length) }
+    if ($DryRun) { Write-Result $true 'dry run: the release set passes the pak check, release.json not written'; exit 0 }
+    Write-ReleaseList
+    Write-Result $true ("release.json lists {0} pak(s); no pak, ledger record or approval changed" -f $all.Count)
+    exit 0
+}
 
 if (-not (Test-Path -LiteralPath $Build)) {
     $latest = Join-Path $root "builds\$Build\latest.txt"
@@ -107,12 +140,7 @@ $rec = [pscustomobject][ordered]@{
 $ledger = @($ledger | Where-Object { $_.sha256 -ne $sha }) + $rec
 Save-Ledger -Paks $ledger
 
-# release.json: what out\release must contain, for a machine that has no Python to run the strict check
-$set = [ordered]@{}
-foreach ($p in Get-ChildItem -LiteralPath $ReleaseDir -Filter 'pak*_dir.vpk' | Sort-Object Name) {
-    $set[$p.Name] = [ordered]@{ sha256 = (Get-Sha256 $p.FullName); bytes = $p.Length }
-}
-[IO.File]::WriteAllText((Join-Path $ReleaseDir 'release.json'), ([ordered]@{ written = (Get-Date).ToString('s'); paks = $set } | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
+Write-ReleaseList
 
 Write-Result $true ("{0} is now {1} build {2} ({3}); not installed, approval: none" -f $dstName, $m.name, $m.build_id, $sha.Substring(0, 12))
 exit 0
