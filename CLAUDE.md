@@ -127,6 +127,21 @@ same 88 blocks, same vertex layouts.
 Quoting trap: never pass a path that ends in `\"` to a native tool from PowerShell (`"$dir\"` escapes the quote).
 Output to a path without a trailing backslash, or to a folder with no spaces, then copy.
 
+## Heroes from a recipe: plain body plus named parts (since 2026-12-03, first used for Warden)
+
+`scripts\Make-Hero.ps1 -Hero <name> -Label <word>` reads `config\heroes\<name>.json` and makes a candidate with
+a comparison sheet (stock | current release | candidate, same cameras) in `builds\<name>\<id>\sheet\`.
+
+- The generator makes only the plain body (torso, arms, legs, head). It is cached and never reruns for a part edit.
+- Everything with character (helmet, face, straps, kit, gun) is a named part in the recipe, built by
+  `scripts\hero_parts.py`: kinds `lathe`, `box`, `obb`, `strip`, `band`, `mark`, `blend` (a hand-made mesh).
+  Parts are measured from the stock model where possible and are never welded to anything.
+- To change one feature, edit that part in the recipe and rerun. The run prints which parts changed against the
+  previous candidate; anything else in that list is a bug.
+- A whole-hero generator run with different flags is the old workflow the owner rejected for Warden
+  ("pretty damn bad"); do not go back to it to fix a feature.
+- Show the owner one deliberate candidate with its sheet, not a batch of variants.
+
 ## Builds, release, approval (since 2026-12-01)
 
 Three separate things, never inferred from one another: **installed** (what is in the game's addons folder),

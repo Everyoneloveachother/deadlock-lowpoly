@@ -155,6 +155,9 @@ def parse_args():
     ap.add_argument("--data-scale", type=float, default=1.0 / 2.54)
     ap.add_argument("--bone-heuristic", choices=("BLENDER", "TEMPERANCE", "FORTUNE"), default="BLENDER")
     ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--save-base", default="",
+                    help="also save the scene (stock meshes, armature, generated meshes named lp_<stock mesh>) "
+                         "as this .blend before the export steps; hero_parts.py adds parts to it")
     return ap.parse_args(argv)
 
 
@@ -1103,6 +1106,17 @@ def main():
         if args.method == "loft":
             previews += render_pose_test([ob for _n, ob, _e in results], os.path.join(args.out_dir, args.name + "_pose"), arm)
 
+    if args.save_base:
+        for stock_name, ob, _e in results:
+            ob.name = "lp_" + stock_name
+            ob["lp_stock_mesh"] = stock_name
+        bpy.context.scene["lp_base"] = json.dumps({
+            "name": args.name, "material": args.material, "data_scale": args.data_scale,
+            "fbx_colors": args.fbx_colors, "stock_vmdl": os.path.abspath(args.stock_vmdl),
+            "meshes": [n for n, _ob, _e in results]})
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save_base), compress=True)
+        log("base saved: %s" % args.save_base)
+
     report["armature_bones_pruned"] = prune_armature(arm, valid)
     report["posed_bones_reset"] = reset_pose(arm)
     bake_scale(arm, [ob for _n, ob, _e in results], args.data_scale)
@@ -1118,4 +1132,5 @@ def main():
     log("PASS %s: %d triangles in %d mesh(es)" % (args.name, report["triangles"], len(report["meshes"])))
 
 
-main()
+if __name__ == "__main__":      # hero_parts.py imports this file for its export functions
+    main()

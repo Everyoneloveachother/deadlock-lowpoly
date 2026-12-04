@@ -55,6 +55,38 @@ the game's addons folder and `out\release` are byte-identical to how they were f
 - `tests\Test-FbxRoute.ps1` rerun on the restored generator with the new build folders: PASS (0.0016 m max
   position error, 16/16 colours).
 
+**Warden restarted from scratch under the part-by-part workflow (owner's decision, 2026-12-03)**
+- Owner: the old whole-hero workflow is the problem; restart Warden rather than patch him.
+- New flow, one command: `scripts\Make-Hero.ps1 -Hero warden -Label <word>`. It reads the recipe
+  `config\heroes\warden.json` and runs: (1) plain generated body, cached by input hash in
+  `cache\heroes\warden\base_<hash>\` (generator section of the recipe + both generator scripts + stock files);
+  (2) `scripts\hero_parts.py` adds paint rules and named parts and exports through the calibrated functions
+  of `lowpoly_hero.py`; (3) `Build-Hero.ps1` makes a candidate; (4) `scripts\compare_sheet.py` renders
+  stock | current release | candidate from identical cameras into `<build>\sheet\`. About 12 s per run.
+- Part kinds in `hero_parts.py`: `lathe` (helmet, collar; outline measured from a stock object per direction
+  or given), `box`, `obb` (tight box round one rigid stock piece; `slabs` = stepped row along its length,
+  `clusters`), `strip` (strap or cord draped on a surface), `band` (clean hoop round a limb, measured by rays),
+  `mark` (flat badge, button, buckle), `blend` (a hand-made mesh from a .blend file: not exercised yet).
+  Each part has its own colours, normals and weights; nothing is welded, so a part cannot move another.
+  `parts_report.json` gives a hash per part and, against the previous candidate, the list of changed parts.
+- The generator only changed additively: `--save-base` and a `__main__` guard in `lowpoly_hero.py`.
+  Checked: `Test-FbxRoute.ps1` PASS (0.0016 m, 16/16 colours); Haze regenerated with the generator before
+  and after the change: identical report and 15 preview pictures identical pixel for pixel.
+- **Candidate for the owner's eyes: `builds\warden\20261203_214321_v3`** (pak sha 6ABC23D88C1F, 2,049 triangles of
+  2,500, 3 draw calls, 131 bones; stock 184,303 triangles). Sheets: `<build>\sheet\warden_<view>.png`,
+  columns left to right stock, current release (v2), candidate. NOT promoted, NOT installed, no approval.
+  27 parts: helmet (dome, black band, front and rear brim, badge, button), nose, moustache, chin strap,
+  collar with tan trim, cross strap front and back, cord, cuffs, 5 buttons, buckle, pouches, chevrons, keys,
+  club, handcuffs, lantern (own mesh), gun (own mesh, stepped row of 6 boxes).
+- Known weak spots of that candidate, in my judgment (not the owner's verdict): the gun is a blocky row of
+  boxes; the body is the generator's plain barrel torso with a closed coat front (stock is more athletic and
+  the coat opens below the belt); pouches are flat; keys are a plain bar; no ears; eyes hidden as in stock.
+  Not checked: bent-joint poses of the new parts, lighting lines in a grey shade render, anything in-game.
+- Local-edit proof: the last four builds changed only `body/cuff`; the report listed the other 26 parts as
+  unchanged each time.
+- `rehost` prints "body group choices left with no mesh: on" when the gun or lantern mesh is missing; with all
+  three meshes (body, gun, cage_hand) it does not.
+
 **Game update 2026-12-03: build 27071638** (paks were built on 26996756 and 27044539)
 - Compared the stock file index before and after: 320 files changed, 22 added, none removed. The five stock
   hero models we replace (frank, hornet, ivy, haze, warden) are byte-identical, so the installed paks still
@@ -103,11 +135,13 @@ the game's addons folder and `out\release` are byte-identical to how they were f
 - Part 5 (After-Update, RUNBOOK, CLAUDE.md update for the new build flow). **CLAUDE.md still describes the old
   flow** (pack into `out\release`, check with `vpk_list.py`); update it when the flow is settled.
 
-**Nothing needs the owner's eyes yet.** No candidate was produced.
+**Needs the owner's eyes: Warden candidate `builds\warden\20261203_214321_v3\sheet\`** (see above).
 
-**Next action**: the lead starts the Warden part-by-part work (recipe file, cached base with separable parts,
-compose step, three-column sheet, one helmet + chin-strap candidate, Haze regression check); review the two
-helpers' output when it arrives and run their tests before recording anything as done.
+**Next action**: wait for the owner's verdict on Warden candidate `20261203_214321_v3` and change only the
+parts they name (edit `config\heroes\warden.json`, rerun `Make-Hero.ps1`). Do not promote or install it
+unasked. Review the two helpers' output when it arrives and run their tests before recording anything as
+done (their files `scripts\model_audit.py`, `Start-Benchmark.ps1`, `Compare-Bench.ps1`, `tests\Test-Bench.ps1`
+are in the folder but unreviewed and uncommitted).
 
 The rest of this file is the 2026-11-30 handoff. Its commands still describe how the current paks were made,
 but wherever it says a build writes `stage\`, `work\check\` or `out\release`, the section above replaces it.
