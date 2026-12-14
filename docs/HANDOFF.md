@@ -2,6 +2,15 @@
 
 Last updated: 2026-12-13 (game build 27334807). Update this file at the end of every session.
 
+## Source control (since 2026-12-13)
+
+The project is on GitHub as a **private** repository: `Everyoneloveachother/deadlock-lowpoly`, branch `master`
+(remote `origin`). Only what `.gitignore` lets through goes up: scripts, recipes, docs, ledger. Paks, builds,
+caches, downloads and `tools\` stay local. GitHub CLI 2.107.0 (owner-approved download, checksum and GitHub
+signature checked) is in `tools\gh\bin\gh.exe`, signed in as the owner. Push with
+`git -c "credential.helper=!'C:/DeadlockModding/tools/gh/bin/gh.exe' auth git-credential" push`
+if a plain `git push` asks for a login. Keep the repository private.
+
 ## Installed 2026-12-13: Haze v7 and Warden v7. Waiting for the owner's in-game look. Read this first.
 
 The owner asked: "Can we install the latest Haze and Warden?" That is a go-ahead to install, **not an approval**:
