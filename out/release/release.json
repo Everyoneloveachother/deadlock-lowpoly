@@ -1,5 +1,5 @@
 {
-    "written":  "2026-12-13T01:39:40",
+    "written":  "2026-12-13T21:42:23",
     "paks":  {
                  "pak06_dir.vpk":  {
                                        "sha256":  "C6A09B6E39C710B5BF71C328BCB06A0CE63B861332DD75C5FBEAA264353208C6",
@@ -18,8 +18,8 @@
                                        "bytes":  1751185
                                    },
                  "pak41_dir.vpk":  {
-                                       "sha256":  "431F2F2D7264791E8164A070337FC6B68C61D2249F1A836E61311B1000B879CD",
-                                       "bytes":  1619481
+                                       "sha256":  "C5D2E8AB64D78AE03B4905DD0F50E622682032F32CC3D4E09C9417F82AA2250A",
+                                       "bytes":  1619480
                                    }
              }
 }

@@ -1003,10 +1003,71 @@ def shape_move(ctx, piece, rule):
     return len(moved)
 
 
+def _close_loops(V, T, C, N, max_len=6):
+    """Fill small gaps in a skin: a loop of up to max_len open edges gets the triangles it is missing, wound
+    like its neighbours, in the colour of the face across its first edge and with the lighting normals its
+    vertices already have. Longer loops are left alone: a tube end may be open on purpose.
+    The game draws one side of a face only, so a gap of two triangles is a hole one
+    sees straight through (Warden's chest under the collar, found by the owner in the game)."""
+    key, group = {}, np.arange(len(V))               # vertices at one position count as one; only those in
+    for i in np.unique(T):                           # use, or a gap would be filled from a vertex no face has
+        group[i] = key.setdefault(tuple(np.round(V[i], 4)), int(i))
+    gT = group[T]
+    seen = {}
+    for t in range(len(gT)):
+        for k in range(3):
+            a, b = int(gT[t, k]), int(gT[t, (k + 1) % 3])
+            if a != b:
+                seen.setdefault((min(a, b), max(a, b)), []).append((a, b, t))
+    nxt = {}
+    for faces in seen.values():
+        if len(faces) == 1:                          # an open edge: the missing face walks it the other way
+            a, b, t = faces[0]
+            nxt.setdefault(b, []).append((a, t))
+    normal = {}
+    for t in range(len(gT)):
+        for k in range(3):
+            normal.setdefault(int(gT[t, k]), N[t, k])
+    addT, addC, addN, closed, done = [], [], [], [], set()
+    for start in sorted(nxt):
+        if start in done:
+            continue
+        loop, across, cur, ok = [start], [], start, True
+        while True:
+            out = nxt.get(cur, [])
+            if len(out) != 1 or len(loop) > max_len:
+                ok = False
+                break
+            cur = out[0][0]
+            across.append(out[0][1])
+            if cur == start:
+                break
+            if cur in loop:
+                ok = False
+                break
+            loop.append(cur)
+        done |= set(loop)
+        if not ok or len(loop) < 3:
+            continue
+        if len(loop) == 4 and np.linalg.norm(V[loop[1]] - V[loop[3]]) < np.linalg.norm(V[loop[0]] - V[loop[2]]):
+            loop = loop[1:] + loop[:1]               # split a four-sided gap along its shorter diagonal
+        colour = C[across[0]].mean(axis=0)
+        for i in range(1, len(loop) - 1):
+            tri = (loop[0], loop[i], loop[i + 1])
+            addT.append(tri), addC.append(np.tile(colour, (3, 1))), addN.append([normal[v] for v in tri])
+        closed.append((V[loop].mean(axis=0), len(loop)))
+    if addT:
+        T = np.concatenate([T, np.array(addT, dtype=np.int64)])
+        C = np.concatenate([C, np.array(addC)])
+        N = np.concatenate([N, np.array(addN)])
+    return T, C, N, closed
+
+
 def shape_mirror(ctx, piece, rule):
     """Make the body exactly left/right symmetric: the half at +X (the hero's left) is kept and the other half
     becomes its mirror image, with mirrored colours, lighting and bone weights. Faces that cross the middle
-    stay, with their far corners moved onto the mirror image of the nearest kept vertex."""
+    stay, with their far corners moved onto the mirror image of the nearest kept vertex. Where that leaves a
+    small gap (the faces of the middle strip were not laid out alike on both sides), the gap is closed."""
     eps = rule.get("eps", 1e-4)
     tol = rule.get("tol", 0.04)
     V, T = piece.V.copy(), piece.T
@@ -1071,6 +1132,11 @@ def shape_mirror(ctx, piece, rule):
     if len(mid):                                     # lighting on the middle line must not lean to one side
         onmid = np.isin(outT, mid)
         outN[onmid] = unit(outN[onmid] * np.array([0.0, 1.0, 1.0]))
+    outC = np.array(outC)
+    outT, outC, outN, closed = _close_loops(newV, outT, outC, outN)
+    for centre, n in closed:
+        log("shape %-22s closed a gap of %d edges at %s (faces lost where the middle strip was lopsided)" % (
+            rule.get("name", "mirror"), n, np.round(centre, 3).tolist()))
     used = np.unique(outT)
     remap = np.full(len(newV), -1, dtype=np.int64)
     remap[used] = np.arange(len(used))
@@ -1239,7 +1305,7 @@ def apply_paint(ctx, piece, rules, mesh):
     cen = piece.V[piece.T].mean(axis=1)
     fcol = piece.C.mean(axis=1)
     for rule in rules:
-        if rule.get("mesh", "body") != mesh:
+        if rule.get("off") or rule.get("mesh", "body") != mesh:
             continue
         lo, hi = np.array(rule["box"][0], dtype=float), np.array(rule["box"][1], dtype=float)
         m = np.all((cen >= lo) & (cen <= hi), axis=1)

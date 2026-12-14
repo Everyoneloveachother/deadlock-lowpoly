@@ -12,10 +12,83 @@ signature checked) is in `tools\gh\bin\gh.exe`, signed in as the owner. Push wit
 if a plain `git push` asks for a login. Keep the repository private.
 `out\release` (the promoted paks and `release.json`) is tracked, so the laptop gets everything from GitHub:
 **after every promotion, commit and push `out\release`** (the owner asked for this, 2026-12-13).
-On the laptop, `docs\LAPTOP_INSTALL_PROMPT.md` is the prompt for an Opus session that only installs the paks.
-`Get-ModState.ps1` cannot run there (it calls `vpk_check.py` through Python without checking for it first).
 
-## Installed 2026-12-13: Haze v7 and Warden v7. Waiting for the owner's in-game look. Read this first.
+## Warden v8 installed (2026-12-13 evening), built from the owner's in-game look at v7. Read this first.
+
+The owner played with Haze v7 and Warden v7 installed and sent six screenshots (copies and close-ups in
+`work\diag\warden_ingame_dec13\`). In the owner's words:
+
+- "Haze is pretty good". Not recorded as an approval (the ledger still says `none` for pak40); ask before
+  running `Set-Approval.ps1`.
+- Warden: "back like in his armpit and like behind his arm, where his arm connects his back ... There's like a
+  bunch of like peaks and valleys. Like it's not like a smooth connection there for some reason, like along the
+  seam." / "some weirdness with like the badge on the side of his arm" / "It's like a hole in his chest, and
+  background like his armpit. It's messed up."
+- "Is there an easy way to like move the camera around and look at him?" (answer below).
+- Next hero: Wraith in black (see `docs\WRAITH_HANDOFF.md`, written by another session the same evening).
+  Then: "don't start the Wraith at all yet until you're done the Warden. Just do the Warden and then stop, and
+  then tell me when you're ready to start the Wraith." **Wraith is not started; wait for the owner's go.**
+
+**Build `builds\warden\20261213_204406_v8`** (pak sha C5D2E8AB64D7, 2,472 of 2,500 triangles, all build checks
+PASS). The owner saw the v7-against-v8 picture and answered "Yes, install v8": promoted with `Promote-Build.ps1`
+(replaces v7, 431F2F2D7264, now in `releases\archive`) and installed with `Install-Mods.ps1 -Include pak41`;
+`Get-ModState.ps1` shows pak41 installed (= release). That is a go-ahead to install, **not an approval**: the
+ledger says `none`. Not seen in-game yet; matchmaking not re-tested. Pictures: `<build>\sheet\warden_v7_vs_v8_fixes.png` (v7 above, v8 below: hero select
+pose, back of the shoulder in the idle stance, chest from above), `<build>\sheet\warden_*.png` (stock | v7 | v8
+at rest), `<build>\motion\` (six game poses, hard light).
+
+What was wrong in v7 and what v8 does (all in `config\heroes\warden.json` unless said otherwise):
+
+1. **Hole in the chest**: two triangles were missing on his right chest under the collar, since v5. The `mirror`
+   rule lost them where faces crossing the middle were not laid out alike on both sides. The game draws one side
+   of a face, so one saw through; every sheet had missed it because Blender showed the back of the far side.
+   `hero_parts.py`: `mirror` now closes gaps of up to 6 edges and prints each (`_close_loops`). It closed this
+   one and a second, hidden one under the chin. New check: `scripts\tests\mesh_holes.py <check glb>`.
+2. **Peaks and valleys where the arm meets the back**: the ring where the arm tube is welded to the trunk is a
+   string of slivers whose arm share jumped 0.11, 0.48, 0.30, 0.11, 0.36 from vertex to vertex, so it folded as
+   soon as the arm came forward. New shape rule `shoulder join even` (`smooth` 3, `merge` 0.012 over the whole
+   ring, both sides). The v7 one-corner patch `back of armpit` (skin) is gone; the paint rule of that name stays.
+   Folds at the back of the armpit, v7 -> v8: 164 -> 10 and 101 -> 26 degrees at the worst two edges.
+3. **Badge on the arm in pieces** (hero select pose; whole in the gun poses): the badge is a stiff patch, and the
+   sleeve under it twisted, top ring with the shoulder, bottom ring with the arm, and came through it. Rules
+   `sleeve under badge top` / `low` give both rings stock's own weights at the badge's middle, so sleeve and
+   badge move as one piece; the twist now happens under the shoulder cap and between the lower ring and the
+   elbow. No triangles added. Cost, measured: a little more folding in the bottom of the armpit and just under
+   the lower ring in the hero select pose (edges over 60 degrees in the shoulder region: 80 -> 101 over eleven
+   poses, most of them hidden under the cap or between arm and body). Tried and dropped: painting the badge into
+   the sleeve mesh (exact, but about 100 triangles an arm; the budget has 28).
+4. **Front cross strap in teeth** (visible in the owner's idle screenshots): its lift was 0.006 and the chest
+   came through it in the idle stance. Now 0.009, and the cord 0.013 so it still lies on top where they cross.
+
+Checked on v8: `mesh_holes.py` (no open loop on the skin; one 2 cm crack at the back of the neck inside the
+collar is left), `anim_glb.py --light rim.sl` in idle, run, crouch run, hero_pose, reload, melee from four sides,
+close-ups of both shoulders from behind in four poses against v7, the badge in hero_pose, idle and run.
+Not run: `anim_drift.py` on the final build (its numbers above are from the test build with the same body
+rules, before the strap change). `Test-Safety.ps1` not rerun (none of its scripts changed).
+
+Left as it is, not raised by the owner: seen from behind in the hero select pose the right cuff stands out from
+the twisted forearm as a crescent; the shoulder cap of a raised arm stands up as a slab (reload pose).
+The paint rule `coat scraps` touches nothing (prints a warning); harmless.
+
+**Haze v7 has four small holes of the same kind** (`mesh_holes.py` on `builds\haze\20261212_013847_v7`): gaps of
+three edges at about (-0.013, 0.058, 2.052), (-0.024, -0.071, 1.956) (4 cm, front of the neck), (-0.015, 0.079,
+2.003) and (-0.07, 0.177, 1.813) (8 cm, her back at the waist). A rebuild with the present `hero_parts.py`
+should close them (her recipe has a `mirror` rule). Not rebuilt: the owner said Warden only. Ask.
+
+Tools added or changed this session: `scripts\hero_parts.py` (mirror closes small gaps; paint rules honour
+`"off"`), `scripts\tests\anim_glb.py` (views `hi_back`, `hi_rback`, `hi_fq`, `hi_rfq`, `hi_side`, `hi_rside`),
+new `scripts\tests\mesh_holes.py` and `scripts\tests\pose_closeup.py` (one join or badge in a pose, back faces
+hidden, camera carried by a bone). Stock Warden with thirteen clips for build 27334807, including `hero_pose`
+(the hero select pose) and `ui_hero_select`: `cache\27334807\stock\glb_anim\models\heroes_staging\warden\warden.glb`.
+Do not measure on additive clips (`shoot_*`, `aim_idle`).
+
+**Moving the camera around the hero in the game** (told to the owner; found as strings in the game's own
+`client.dll`, build 27334807, **not tried by anyone here**): in the console (Settings, "Dev command console",
+then F7), in the Sandbox or Hideout: `citadel_camera_inspect_mode 1` ("allow orbiting the camera around the
+player"; `0` turns it off), `citadel_camera_free_roam 2` ("moving the camera around with WASD"; `0` off),
+`citadel_hud_visible 0` hides the HUD for screenshots. Console commands change nothing in the game's files.
+
+## Installed 2026-12-13 (earlier): Haze v7 and Warden v7. The owner's in-game look is in the section above.
 
 The owner asked: "Can we install the latest Haze and Warden?" That is a go-ahead to install, **not an approval**:
 the ledger approval for pak40 and pak41 is `none`.

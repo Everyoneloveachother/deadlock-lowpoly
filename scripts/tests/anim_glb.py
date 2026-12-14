@@ -6,7 +6,7 @@ The stock glb with animations is made once per game build (reads the game pak, w
       --gltf_animation_list "weapon_run_n,weapon_crouch_run_n,weapon_crouch_idle,weapon_stand_idle" -o cache\\<build>\\stock\\glb_anim
 
 blender -b --factory-startup --python anim_glb.py -- --stock <anim glb> --cand <check glb> --out <absolute base>
-   --shots action:frame,action:frame [--views back,rq,lq,front,side,rside,fq,low] [--who cand,stock]
+   --shots action:frame,action:frame [--views back,rq,lq,front,side,rside,fq,low,hi_back,hi_rback,hi_fq,hi_rfq,hi_side,hi_rside] [--who cand,stock]
    [--zoom=dx,dy,dz,scale  (centre offset from the pelvis, picture height in metres)] [--grey] [--res 900]
    [--light rim.sl  (hard light: creases and panels show as they do in the game)]
 Without --shots it only lists the actions and their frame ranges."""
@@ -79,7 +79,10 @@ cam = bpy.data.objects.new("c", cd)
 scene.collection.objects.link(cam)
 scene.camera = cam
 VIEWS = {"back": (0.0, 1.0, 0.25), "rq": (-0.75, 0.75, 0.3), "lq": (0.75, 0.75, 0.3), "front": (0.0, -1.0, 0.1),
-         "side": (1.0, 0.0, 0.1), "rside": (-1.0, 0.0, 0.1), "fq": (0.7, -0.7, 0.2), "low": (0.5, -0.8, -0.3)}
+         "side": (1.0, 0.0, 0.1), "rside": (-1.0, 0.0, 0.1), "fq": (0.7, -0.7, 0.2), "low": (0.5, -0.8, -0.3),
+         # the game camera: behind or in front, well above the shoulder
+         "hi_back": (0.35, 1.0, 0.75), "hi_rback": (-0.35, 1.0, 0.75), "hi_fq": (0.7, -0.7, 0.8), "hi_rfq": (-0.7, -0.7, 0.8),
+         "hi_side": (1.0, -0.15, 0.6), "hi_rside": (-1.0, -0.15, 0.6)}
 if not args.shots:
     sys.exit(0)
 for shot in args.shots.split(","):

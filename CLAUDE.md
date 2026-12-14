@@ -166,6 +166,15 @@ a comparison sheet (stock | current release | candidate, same cameras) in `build
   Fix it in the recipe with `skin` rules: `"column"` (spine weights by height, from stock's own average per
   height), `"smooth"` (spread arm and leg shares over armpits and hips; trunk only, smoothing whole arms made
   elbows drift), `"merge"` (a cluster of slivers shares one set of weights). See `config\heroes\haze.json`.
+- The game draws one side of each face: a missing triangle is a hole one sees through, and the sheets do not
+  show it. `mirror` closes gaps of up to 6 edges and prints each one; check every candidate with
+  `scripts\tests\mesh_holes.py` (no open loop on the skin).
+- A stiff patch (`skin_at`) on a limb that twists is cut to pieces by the limb unless the body rings above and
+  below it carry the patch's own weights: give those ring vertices one `skin` `set` (Warden's sleeve badge).
+  The rest pose and the gun poses do not show it; the hero select pose `hero_pose:0` does. Include it in the
+  motion check. `scripts\tests\pose_closeup.py` renders one join or badge in a pose, camera fixed to a bone.
+- The ring where an arm is welded to the trunk needs one `skin` rule with `smooth` and `merge` over the whole
+  ring. A single corner set by hand stands out as a fin or a wing.
 - A generator hero moved to a recipe is generated with `--decals head=<n>` only: floating marks on torso and
   arms tear off in motion (Haze's "weird white squares").
 - Show the owner one deliberate candidate with its sheet, not a batch of variants.
