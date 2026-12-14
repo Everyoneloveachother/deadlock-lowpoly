@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-14 (game build 27334807). Update this file at the end of every session.
 
-## Warden v9 (2026-12-14) - promoted to the release, NOT yet installed (the game was running), approval none
+## Warden v9 (2026-12-14) - in the release, installed, pushed; approval none (not yet seen in the game)
 
 Owner on v8 in the game: "Warden's neck within the collar isn't quite big enough. It like gets really skinny
 inside the collar." / "little gap between the hair patch on the back of his head and his helmet" / "The seam on
@@ -11,12 +11,12 @@ we could have the arm like a little bit more detached from his body ... Just try
 want to revert it, but the neck and the collar part we do need to do." Then, on the candidate: "Yes, install v9"
 (a go-ahead to install, not an approval of the hero).
 
-- Release: `out\release\pak41_dir.vpk` = build `builds\warden\20261213_223511_v9` (sha DA18D9CD9B9D, 2,472
-  triangles). v8 (C5D2E8AB64D7) is in `releases\archive` and is still the pak in the game's addons folder:
-  the install failed once because Deadlock was running and had pak41 open. TO FINISH: with the game closed run
-  `Install-Mods.ps1 -Source out\release -Include pak41`, then `Get-ModState.ps1`. Do not stop the game yourself.
-  `Copy-Atomic` in `DeadlockCommon.psm1` now removes its `.incoming` file when the replace fails (it left one in
-  addons; removed by hand). `tests\Test-Safety.ps1` passes after the change.
+- Release and addons: `pak41_dir.vpk` = build `builds\warden\20261213_223511_v9` (sha DA18D9CD9B9D, 2,472
+  triangles); `Get-ModState.ps1` shows installed = release. v8 (C5D2E8AB64D7) is in `releases\archive`.
+  The first install failed because Deadlock was running and had pak41 open; it went through once the owner
+  had closed the game ("It's closed, install"). `Copy-Atomic` in `DeadlockCommon.psm1` now removes its
+  `.incoming` file when the replace fails (it left one in addons; removed by hand). `tests\Test-Safety.ps1`
+  passes after the change. Never stop the game yourself.
 - Fallback with the arms welded as in v8, neck and hair fixed: `builds\warden\20261213_223502_v9-arms-as-v8`.
 - Neck: shape rules `neck base fills collar` (new `move` option `"radial"`) and `neck base with collar`.
 - Hair: paint rule `hair up into helmet`.
@@ -40,7 +40,7 @@ want to revert it, but the neck and the collar part we do need to do." Then, on 
   recorded changing it). Asked "Is the public repository intended, so that I can push Warden v9 to it", the
   owner answered "push v9". Pushed on 2026-12-14 together with a merge of the README install guide commit
   (93ebb80). Check the visibility before every push and never change it yourself.
-- Waiting on the owner: close the game so pak41 can be installed. Rebuild Haze to close her four small holes?
+- Waiting on the owner: their look at v9 in the game (neck, hair patch, detached arms). Rebuild Haze to close her four small holes?
   Was "pretty good" an approval of Haze? Start Wraith in this session?
 
 ## Source control (since 2026-12-13)
