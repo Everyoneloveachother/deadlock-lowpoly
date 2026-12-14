@@ -36,11 +36,12 @@ want to revert it, but the neck and the collar part we do need to do." Then, on 
   60 deg 65 -> 24, stretched over 1.5x 92 -> 15, worst drift 8.8 cm -> 3.7 cm; head and neck over 30 deg
   163 -> 109; every other region unchanged.
 - Known leftover in v9: small dents on the back beside the armhole in `hero_pose:0`.
-- GitHub: `gh repo view` reported the repository PUBLIC on 2026-12-14 (it was created private; this session did
-  not change it and the owner had said it must stay private). The Warden v9 commit is local only: NOT pushed
-  until the owner says whether public is intended. `origin/master` is one commit ahead (README install guide).
-- Waiting on the owner: is the public repository intended, and push v9? Rebuild Haze to close her four small
-  holes? Was "pretty good" an approval of Haze? Start Wraith in this session?
+- GitHub: `gh repo view` reported the repository PUBLIC on 2026-12-14 (it was created private; no session
+  recorded changing it). Asked "Is the public repository intended, so that I can push Warden v9 to it", the
+  owner answered "push v9". Pushed on 2026-12-14 together with a merge of the README install guide commit
+  (93ebb80). Check the visibility before every push and never change it yourself.
+- Waiting on the owner: close the game so pak41 can be installed. Rebuild Haze to close her four small holes?
+  Was "pretty good" an approval of Haze? Start Wraith in this session?
 
 ## Source control (since 2026-12-13)
 
