@@ -186,7 +186,13 @@ function Copy-Atomic {
     $tmp = "$Destination.incoming"
     Copy-Item -LiteralPath $Source -Destination $tmp -Force
     if ((Get-Sha256 $tmp) -ne (Get-Sha256 $Source)) { Remove-Item -LiteralPath $tmp -Force; throw "copy of $Source did not verify" }
-    Move-Item -LiteralPath $tmp -Destination $Destination -Force
+    # A pak the running game has open cannot be replaced. Leave nothing behind in that case.
+    try {
+        Move-Item -LiteralPath $tmp -Destination $Destination -Force -ErrorAction Stop
+    } catch {
+        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        throw "could not replace $Destination (is it in use? close the game and run again): $($_.Exception.Message)"
+    }
 }
 
 # ---- python ---------------------------------------------------------------------------------

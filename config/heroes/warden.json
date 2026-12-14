@@ -85,6 +85,22 @@
   {"name": "sleeve under badge top", "kind": "skin", "mirror": true, "box": [[0.45, -0.16, 2.10], [0.53, 0.19, 2.18]], "set": {"arm_upper_L_TWIST1": 0.63, "arm_upper_L_TWIST": 0.22, "arm_upper_L": 0.15},
    "note": "the badge is a stiff patch; the sleeve under it twisted (top ring on the twist bone, bottom ring on the arm bone) and poked through it in pieces (hero select pose, owner 2026-12-13). Both rings now move as one, with stock's own weights at the badge's middle; the twist happens above (under the shoulder cap) and below"},
   {"name": "sleeve under badge low", "kind": "skin", "mirror": true, "box": [[0.34, -0.12, 1.76], [0.58, 0.19, 1.846]], "set": {"arm_upper_L_TWIST1": 0.63, "arm_upper_L_TWIST": 0.22, "arm_upper_L": 0.15}},
+  {"name": "arm off the body", "kind": "split", "seed": [0.55, 0.02, 1.95],
+   "boxes": [[[0.325, -1.0, 1.0], [2.0, 1.0, 2.4]], [[0.30, -1.0, 0.0], [2.0, 1.0, 1.80]]],
+   "apex": [0.29, 0.0, 2.15], "apex_bones": {"arm_upper_L_TWIST": 1.0},
+   "limb_drop": ["^spine", "^scapula", "^clavicle", "^neck"], "trunk_drop": ["^arm_upper"], "reach": 0.14, "full": 0.03, "tuck": [0.6, 0.06],
+   "trunk_column": [[1.80, {"spine_0": 0.34, "spine_1": 0.64, "spine_2": 0.02}], [1.85, {"spine_1": 0.77, "spine_2": 0.23}],
+                    [1.90, {"spine_1": 0.46, "spine_2": 0.54}], [1.95, {"spine_1": 0.12, "spine_2": 0.88}], [2.05, {"spine_2": 1.0}],
+                    [2.10, {"spine_2": 0.94, "spine_3": 0.06}], [2.15, {"spine_2": 0.77, "spine_3": 0.23}],
+                    [2.20, {"spine_2": 0.26, "spine_3": 0.74}], [2.25, {"spine_2": 0.07, "spine_3": 0.93}]],
+   "lid_color": "navy",
+   "note": "AN EXPERIMENT the owner asked for on 2026-12-13 ('have the arm a little bit more detached from his body, especially along the armpit part along the bottom, more like a RuneScape picture ... we might want to revert it'). The arm is its own closed piece that ends in a point inside the shoulder; the trunk has a lid where the arm was. Nothing is stretched between arm and back any more. TO REVERT: put \"off\": true on this rule (nothing else depends on it)"},
+  {"name": "neck base fills collar", "kind": "move", "mirror": true, "box": [[0.0, -0.20, 2.308], [0.14, 0.11, 2.312]],
+   "radial": {"axis": [0.0, -0.045], "r": [0.155, 0.114, 0.127], "only": "out"},
+   "note": "owner 2026-12-13 on v8: 'gets really skinny inside the collar'. The neck's lowest ring stood 5 cm inside the collar's front and front corners; it now follows the collar's inner wall (collar inner ring [0.165, 0.122, 0.135]) one centimetre inside it"},
+  {"name": "neck base with collar", "kind": "skin", "mirror": true, "box": [[0.0, -0.21, 2.26], [0.14, 0.11, 2.32]],
+   "set": {"spine_3": 1.0},
+   "note": "the collar is rigid on spine_3; the neck's lowest ring and the tunic top under the chin were on the head and neck bones, so the neck left one side of the collar and came through the other whenever the head tipped. They now stay put in the collar and the neck leans from there"},
   {"name": "left = right", "kind": "mirror"}
  ],
  "paint": [
@@ -96,7 +112,9 @@
    "bones": ["scapula_0_L", "scapula_0_R", "clavicle_L", "clavicle_R", "spine_1", "spine_2", "spine_3"],
    "note": "faces that move with the back are coat, not sleeve: painted as sleeve they stretched into a dark flap behind the arm"},
   {"name": "neck skin", "box": [[-0.125, -0.2, 2.325], [0.125, 0.12, 2.40]], "to": "skin"},
-  {"name": "collar shelf", "box": [[-0.21, -0.21, 2.25], [0.21, 0.14, 2.322]], "to": "navy"}
+  {"name": "collar shelf", "box": [[-0.21, -0.21, 2.25], [0.21, 0.14, 2.322]], "to": "navy"},
+  {"name": "hair up into helmet", "box": [[-0.09, 0.02, 2.44], [0.09, 0.2, 2.66]], "to": "navy",
+   "note": "owner 2026-12-13 on v8: 'a little gap between the hair patch on the back of his head and his helmet'. The patch ended in a narrow step below the helmet rim with bare skin between the two; it now runs at full width up inside the helmet"}
  ],
  "parts": [
   {"name": "helmet", "kind": "lathe", "measure": ["warden.hat"], "bone": "head", "sides": 12, "apex": 0.010,

@@ -976,7 +976,9 @@ def _relight(piece, touched):
 def shape_move(ctx, piece, rule):
     """Move the base vertices inside a box: "scale": [sx, sy, sz] about the point "about", "by": [dx, dy, dz]
     and/or "set": {"x"|"y"|"z": value}. With "mirror" the box and the movement also apply mirrored to the
-    other body side."""
+    other body side. "radial": {"axis": [x, y], "r": [front, side, back], "only": "out"|"in"} puts a ring of
+    the body on the outline a lathe ring with those radii has (a neck that has to fill its collar); with
+    "only" the vertices already beyond the outline (out) or inside it (in) stay where they are."""
     lo, hi = np.array(rule["box"][0], dtype=float), np.array(rule["box"][1], dtype=float)
     moved = set()
     for sign in ((1.0, -1.0) if rule.get("mirror") else (1.0,)):
@@ -988,6 +990,19 @@ def shape_move(ctx, piece, rule):
             P[m] = about + (P[m] - about) * np.array(rule["scale"], dtype=float)
         if "by" in rule:
             P[m] += np.array(rule["by"], dtype=float)
+        if "radial" in rule and m.any():
+            rd = rule["radial"]
+            axis2 = np.array(rd["axis"], dtype=float)
+            front, flank, back = rd["r"] if isinstance(rd["r"], (list, tuple)) else [rd["r"]] * 3
+            d = P[m][:, :2] - axis2
+            r = np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)
+            s2 = (d[:, 0] / r) ** 2                  # as in part_lathe: front is -Y
+            want = s2 * flank + (1.0 - s2) * np.where(-d[:, 1] > 0, front, back)
+            if rd.get("only") == "out":
+                want = np.maximum(want, r)
+            elif rd.get("only") == "in":
+                want = np.minimum(want, r)
+            P[m, :2] = axis2 + d * (want / r)[:, None]
         for axis, value in rule.get("set", {}).items():
             P[m, "xyz".index(axis)] = value
         piece.V[m] = P[m] * flip
@@ -1284,7 +1299,174 @@ def _smooth_skin(piece, rule, lo, hi):
     return sum(len(members[g]) for g in todo)
 
 
-SHAPES_BASE = {"move": shape_move, "mirror": shape_mirror, "skin": shape_skin}
+def shape_split(ctx, piece, rule):
+    """Take a limb off the trunk, the way the old low-poly games built their people: the limb becomes a closed
+    piece of its own whose cut edge is gathered to one point inside the trunk, and the hole it leaves in the
+    trunk gets a lid. No skin is stretched between the two any more, so the join cannot fold into ridges; what
+    shows instead is the line where the limb enters the trunk, and a free armpit. Works on the +X side (the
+    hero's left); the mirror rule makes the other side.
+      "seed"   a point on the limb
+      "boxes"  the limb is every face that can be reached from the seed over faces whose middle lies in one of
+               these boxes
+      "apex"   where the limb's cut edge goes: inside the trunk, close to the joint the limb turns about, so that
+               it stays inside however the limb is posed; "apex_bones": its weights
+      "limb_drop", "trunk_drop"  patterns of bone names taken out of the weights of the limb's and the trunk's
+               vertices within "reach" of the cut: the limb stops following the spine, the trunk the arm
+      "trunk_column"  [[height, {bone: weight}], ...] as in a skin rule's "column": the trunk around the hole
+               moves with these bones only (the spine, by height), fully within "full" of the cut and fading to
+               its own weights at "reach". Without it the lid follows the collar bone and the shoulder blade,
+               which pull different ways, and crumples
+      "tuck"   [share, distance]: limb vertices closer to the cut than the distance are drawn towards the apex,
+               by the share at the cut and less further out. The limb's root then lies buried in the trunk like
+               the ball of a doll's arm; left at the trunk's surface it swings out of the chest as a fin
+      "rim_smooth"  how many times each vertex of the trunk's new rim takes the mean weights of itself and its
+               two neighbours along the rim
+      "lid_color"  colour of the lid (it shows in the open armpit)"""
+    group = _weld_groups(piece.V)
+    G = group[piece.T]
+    cen = piece.V[piece.T].mean(axis=1)
+    ok = np.zeros(len(cen), dtype=bool)
+    for lo, hi in rule["boxes"]:
+        ok |= np.all((cen >= np.array(lo, dtype=float)) & (cen <= np.array(hi, dtype=float)), axis=1)
+    if not ok.any():
+        return 0
+    edge_faces = {}
+    for f in range(len(G)):
+        for k in range(3):
+            a, b = int(G[f, k]), int(G[f, (k + 1) % 3])
+            edge_faces.setdefault((min(a, b), max(a, b)), []).append(f)
+    cand = np.nonzero(ok)[0]
+    seed = int(cand[int(np.argmin(np.linalg.norm(cen[cand] - np.array(rule["seed"], dtype=float), axis=1)))])
+    limb, todo = {seed}, [seed]
+    while todo:
+        f = todo.pop()
+        for k in range(3):
+            a, b = int(G[f, k]), int(G[f, (k + 1) % 3])
+            for n in edge_faces[(min(a, b), max(a, b))]:
+                if ok[n] and n not in limb:
+                    limb.add(n), todo.append(n)
+    nxt = {}                                         # the cut: limb edges with no limb face on their other side
+    for f in limb:
+        for k in range(3):
+            a, b = int(G[f, k]), int(G[f, (k + 1) % 3])
+            if not any(n in limb for n in edge_faces[(min(a, b), max(a, b))] if n != f):
+                nxt.setdefault(a, []).append(b)
+    if not nxt or any(len(v) != 1 for v in nxt.values()):
+        raise SystemExit("PARTS FAIL: split %r: the cut is not one clean line (%d places where it forks); "
+                         "move the boxes" % (rule.get("name", "?"), sum(1 for v in nxt.values() if len(v) != 1)))
+    start = min(nxt)
+    loop, cur = [start], nxt[start][0]
+    while cur != start:
+        loop.append(cur)
+        cur = nxt[cur][0]
+    if len(loop) != len(nxt):
+        raise SystemExit("PARTS FAIL: split %r: the cut falls into %d vertices in more than one line; move the "
+                         "boxes" % (rule.get("name", "?"), len(nxt)))
+    on_cut = set(loop)
+    limb_drop = [re.compile(x) for x in rule.get("limb_drop", [])]
+    trunk_drop = [re.compile(x) for x in rule.get("trunk_drop", [])]
+    reach = float(rule.get("reach", 0.12))
+    LP = piece.V[loop]
+    limb_faces = np.zeros(len(G), dtype=bool)
+    limb_faces[list(limb)] = True
+
+    def dropped(w, pats, fallback):
+        left = {b: x for b, x in w.items() if not any(p.search(b) for p in pats)}
+        total = sum(left.values())
+        return {b: x / total for b, x in left.items()} if total > 1e-6 else dict(fallback)
+
+    apex_w = dict(rule["apex_bones"])
+    limb_v = set(int(v) for v in piece.T[limb_faces].ravel())
+    trunk_v = set(int(v) for v in piece.T[~limb_faces].ravel())
+    W = [dict(d) for d in piece.W]
+    lid_w = {}
+    column = sorted((float(z), ws) for z, ws in rule.get("trunk_column", []))
+    full = float(rule.get("full", 0.03))
+    for v in sorted(limb_v | trunk_v):
+        dist = float(np.linalg.norm(LP - piece.V[v], axis=1).min())
+        if dist > reach:
+            continue
+        if v in trunk_v and column:
+            zs = np.array([z for z, _ in column])
+            bones = sorted(set(b for _, ws in column for b in ws))
+            mix = {b: float(np.interp(piece.V[v][2], zs, [ws.get(b, 0.0) / sum(ws.values()) for _, ws in column]))
+                   for b in bones}
+            f = min(1.0, max(0.0, (reach - dist) / max(reach - full, 1e-6)))
+            own = dropped(piece.W[v], trunk_drop, mix)
+            new = {b: own.get(b, 0.0) * (1.0 - f) + mix.get(b, 0.0) * f for b in set(own) | set(mix)}
+            W[v] = {b: x for b, x in new.items() if x > 1e-4}
+        elif v in trunk_v:                           # (a vertex of the cut itself stays with the trunk)
+            near = [int(u) for t in piece.T[~limb_faces] if v in t for u in t]
+            pool = {}
+            for u in near:
+                for b, x in dropped(piece.W[u], trunk_drop, {}).items():
+                    pool[b] = pool.get(b, 0.0) + x
+            total = sum(pool.values())
+            W[v] = dropped(piece.W[v], trunk_drop, {b: x / total for b, x in pool.items()} if total else piece.W[v])
+        else:
+            W[v] = dropped(piece.W[v], limb_drop, apex_w)
+    for _ in range(int(rule.get("rim_smooth", 0))):
+        new = []
+        for i, v in enumerate(loop):
+            acc = {}
+            for u, share in ((loop[i - 1], 0.25), (v, 0.5), (loop[(i + 1) % len(loop)], 0.25)):
+                for b, x in W[u].items():
+                    acc[b] = acc.get(b, 0.0) + x * share
+            new.append(acc)
+        for v, acc in zip(loop, new):
+            W[v] = acc
+    for v in range(len(piece.V)):                    # doubled vertices on the rim share its weights
+        if v in trunk_v and int(group[v]) in on_cut and v != int(group[v]):
+            W[v] = dict(W[int(group[v])])
+    for v in loop:
+        for b, x in W[v].items():
+            lid_w[b] = lid_w.get(b, 0.0) + x / len(loop)
+    V = list(piece.V)
+    centre = len(V)
+    V.append(LP.mean(axis=0) + np.array(rule.get("lid_shift", (0.0, 0.0, 0.0)), dtype=float))
+    W.append(lid_w)
+    apex = len(V)
+    V.append(np.array(rule["apex"], dtype=float))
+    W.append(apex_w)
+    tucked = set()
+    if "tuck" in rule:
+        share, far = float(rule["tuck"][0]), float(rule["tuck"][1])
+        for v in sorted(limb_v - trunk_v):
+            if int(group[v]) in on_cut:
+                continue
+            dist = float(np.linalg.norm(LP - piece.V[v], axis=1).min())
+            if dist < far:
+                V[v] = V[v] + share * (1.0 - dist / far) * (V[apex] - V[v])
+                tucked.add(v)
+    T, C, N = [], [], []
+    for f in range(len(piece.T)):
+        t = [int(v) for v in piece.T[f]]
+        if limb_faces[f]:
+            t = [apex if int(group[v]) in on_cut else v for v in t]
+            if len(set(t)) < 3:
+                continue
+        T.append(t), C.append(piece.C[f]), N.append(piece.N[f])
+    lid_col = np.tile(ctx.color(rule.get("lid_color", "navy")), (3, 1))
+    flat = np.zeros((3, 3))
+    for a, b in ((a, nxt[a][0]) for a in loop):      # the limb's own winding along the cut closes the trunk
+        T.append([a, b, centre]), C.append(lid_col), N.append(flat)
+    before = len(piece.T)
+    piece.V, piece.T = np.array(V), np.array(T, dtype=np.int64)
+    piece.C, piece.N, piece.W = np.array(C), np.array(N), W
+    touched = set(loop) | {centre, apex} | tucked
+    for t in piece.T:
+        if tucked & set(int(v) for v in t):
+            touched |= set(int(v) for v in t)
+    for t in piece.T:
+        if apex in t:
+            touched |= set(int(v) for v in t)
+    _relight(piece, touched)
+    log("shape %-22s cut of %d edges around %s; %d -> %d triangles" % (
+        rule.get("name", "split"), len(loop), np.round(LP.mean(axis=0), 3).tolist(), before, len(piece.T)))
+    return len(limb)
+
+
+SHAPES_BASE = {"move": shape_move, "mirror": shape_mirror, "skin": shape_skin, "split": shape_split}
 
 
 def apply_shape(ctx, piece, rules, mesh):

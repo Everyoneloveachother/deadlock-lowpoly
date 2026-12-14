@@ -8,7 +8,7 @@ anim_glb.py is the whole-body check; this is for looking at one join, badge or s
 
 blender -b --factory-startup --python pose_closeup.py -- --cand <check glb> --out <absolute base>
         --centre=x,y,z --scale <picture height> --views=name=dx/dy/dz,name=dx/dy/dz
-        [--stock <anim glb> --shot action:frame] [--frame bone] [--nowire] [--res 1100]
+        [--stock <anim glb> --shot action:frame] [--frame bone] [--nowire] [--res 1100] [--skin-only]
         [--light rim.sl --exposure 1.6  (hard light, brightened: folds show as they do in the game)]
 Write --centre= and --views= with the equals sign: a value starting with a minus is otherwise read as an option."""
 import argparse, sys
@@ -21,6 +21,8 @@ ap.add_argument("--centre", required=True); ap.add_argument("--scale", type=floa
 ap.add_argument("--views", required=True); ap.add_argument("--stock", default=""); ap.add_argument("--shot", default="")
 ap.add_argument("--res", type=int, default=1100); ap.add_argument("--nowire", action="store_true")
 ap.add_argument("--light", default=""); ap.add_argument("--frame", default="spine_3"); ap.add_argument("--exposure", type=float, default=0.0)
+ap.add_argument("--skin-only", action="store_true", help="show only the biggest connected piece of each mesh (the skin, without the parts lying on it)")
+ap.add_argument("--pieces", type=int, default=1, help="with --skin-only: keep this many of the biggest pieces (3 = trunk and both arms of a hero whose arms are split off)")
 a = ap.parse_args(argv)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s_arm = None
@@ -37,6 +39,32 @@ obs = [o for o in new if o.type == "MESH" and "Icosphere" not in o.name]
 for o in new:
     if o.type == "MESH" and o not in obs:
         o.hide_render = True
+if a.skin_only:
+    import bmesh
+    for o in obs:
+        if "body" not in o.name:
+            o.hide_render = True
+            continue
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        key, group = {}, {}
+        for v in bm.verts:
+            group[v.index] = key.setdefault(tuple(round(c, 4) for c in v.co), v.index)
+        parent = {g: g for g in set(group.values())}
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]; x = parent[x]
+            return x
+        for f in bm.faces:
+            g = [find(group[v.index]) for v in f.verts]
+            for x in g[1:]:
+                parent[find(x)] = find(g[0])
+        size = {}
+        for f in bm.faces:
+            r = find(group[f.verts[0].index]); size[r] = size.get(r, 0) + 1
+        keep = set(sorted(size, key=size.get, reverse=True)[:a.pieces])
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if find(group[f.verts[0].index]) not in keep], context="FACES")
+        bm.to_mesh(o.data); bm.free()
+    obs = [o for o in obs if not o.hide_render]
 black = bpy.data.materials.new("black")
 for o in obs:
     me = o.data

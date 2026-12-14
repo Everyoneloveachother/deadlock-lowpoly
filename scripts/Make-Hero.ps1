@@ -20,6 +20,10 @@
   Nothing is promoted or installed. -Probe prints the measured outline of lathe and box parts and stops
   after stage 2. -NoBuild stops after stage 2.
 
+  -Base <hash> builds on that cached body (cache\heroes\<hero>\base_<hash>) whatever the generator scripts
+  look like now. Use it when the generator is being changed for another hero and this hero must stay on the
+  body its recipe was written against (the recipe's rules address that body by position).
+
 .EXAMPLE
   .\Make-Hero.ps1 -Hero warden -Label helmet
   .\Make-Hero.ps1 -Hero warden -Probe
@@ -29,6 +33,7 @@ param(
     [Parameter(Mandatory)][string]$Hero,
     [string]$Label = '',
     [string]$Views = '',
+    [string]$Base = '',
     [switch]$Probe,
     [switch]$NoBuild,
     [switch]$NoSheet
@@ -74,7 +79,13 @@ $key = ($gen | ConvertTo-Json -Depth 6 -Compress) + '|' + (Get-Sha256 (Join-Path
 $baseHash = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($key))) -replace '-', '').Substring(0, 12)
 $baseDir = Join-Path $root "cache\heroes\$Hero\base_$baseHash"
 $baseBlend = Join-Path $baseDir 'base.blend'
-if (Test-Path $baseBlend) {
+if ($Base) {
+    $baseHash = ($Base -replace '^base_', '').ToUpper()
+    $baseDir = Join-Path $root "cache\heroes\$Hero\base_$baseHash"
+    $baseBlend = Join-Path $baseDir 'base.blend'
+    if (-not (Test-Path $baseBlend)) { Write-Result $false "no cached body to pin: $baseDir"; exit 1 }
+    Write-Output "  base   : pinned ($baseHash); the generator scripts were not consulted"
+} elseif (Test-Path $baseBlend) {
     Write-Output "  base   : cached ($baseHash)"
 } else {
     New-Item -ItemType Directory -Force -Path $baseDir | Out-Null

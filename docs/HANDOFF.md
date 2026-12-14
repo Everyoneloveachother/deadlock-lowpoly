@@ -1,6 +1,46 @@
 # Handoff
 
-Last updated: 2026-12-13 (game build 27334807). Update this file at the end of every session.
+Last updated: 2026-12-14 (game build 27334807). Update this file at the end of every session.
+
+## Warden v9 (2026-12-14) - promoted to the release, NOT yet installed (the game was running), approval none
+
+Owner on v8 in the game: "Warden's neck within the collar isn't quite big enough. It like gets really skinny
+inside the collar." / "little gap between the hair patch on the back of his head and his helmet" / "The seam on
+the back of his arm still looks really bad. Like there's like 3 parts of it that are like big ridges. But maybe
+we could have the arm like a little bit more detached from his body ... Just try that one on the arm. We might
+want to revert it, but the neck and the collar part we do need to do." Then, on the candidate: "Yes, install v9"
+(a go-ahead to install, not an approval of the hero).
+
+- Release: `out\release\pak41_dir.vpk` = build `builds\warden\20261213_223511_v9` (sha DA18D9CD9B9D, 2,472
+  triangles). v8 (C5D2E8AB64D7) is in `releases\archive` and is still the pak in the game's addons folder:
+  the install failed once because Deadlock was running and had pak41 open. TO FINISH: with the game closed run
+  `Install-Mods.ps1 -Source out\release -Include pak41`, then `Get-ModState.ps1`. Do not stop the game yourself.
+  `Copy-Atomic` in `DeadlockCommon.psm1` now removes its `.incoming` file when the replace fails (it left one in
+  addons; removed by hand). `tests\Test-Safety.ps1` passes after the change.
+- Fallback with the arms welded as in v8, neck and hair fixed: `builds\warden\20261213_223502_v9-arms-as-v8`.
+- Neck: shape rules `neck base fills collar` (new `move` option `"radial"`) and `neck base with collar`.
+- Hair: paint rule `hair up into helmet`.
+- Arm (the experiment): shape rule `arm off the body`, new kind `split` in `hero_parts.py` (arm becomes its own
+  closed piece with its root tucked inside the trunk, trunk gets a lid, trunk around the hole follows the spine
+  only). TO REVERT: put `"off": true` on that rule and rebuild.
+- Build Warden with `-Base 5CFEE65D197E` (new Make-Hero option): another session (Wraith) has uncommitted edits
+  in `hero_parts.py`, `lowpoly_hero.py`, `lowpoly_loft.py`; without the pin Warden's body would be regenerated.
+  Those edits and `config\heroes\wraith.json`, `docs\WRAITH_HANDOFF.md`, `scripts\tests\Test-BaseStable.ps1`,
+  `base_*.py`, `probe_weights.py` are that session's: do not commit or revert them from here. The Warden commit
+  holds only this session's hunks of `hero_parts.py` and of this file.
+- Checked: sheet; 8 poses x 4 sides with rim light (`<build>\motion\m_v9_motion*.png`); arm close-ups v8
+  against v9 (`<build>\sheet\warden_v8_vs_v9_arm.png`); collar and neck close-ups of the final build in idle,
+  run, `hero_pose` and `ui_hero_select` (skin reaches the collar rim all round); `mesh_holes.py ... body 3` (new
+  third argument: trunk and both arms, no open loop; the one 2-vertex "loop" at the nape is a covered overlap);
+  `anim_drift.py` over six poses, v8 -> v9: shoulders and upper arms edges folded over 30 deg 135 -> 56, over
+  60 deg 65 -> 24, stretched over 1.5x 92 -> 15, worst drift 8.8 cm -> 3.7 cm; head and neck over 30 deg
+  163 -> 109; every other region unchanged.
+- Known leftover in v9: small dents on the back beside the armhole in `hero_pose:0`.
+- GitHub: `gh repo view` reported the repository PUBLIC on 2026-12-14 (it was created private; this session did
+  not change it and the owner had said it must stay private). The Warden v9 commit is local only: NOT pushed
+  until the owner says whether public is intended. `origin/master` is one commit ahead (README install guide).
+- Waiting on the owner: is the public repository intended, and push v9? Rebuild Haze to close her four small
+  holes? Was "pretty good" an approval of Haze? Start Wraith in this session?
 
 ## Source control (since 2026-12-13)
 

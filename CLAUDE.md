@@ -175,6 +175,18 @@ a comparison sheet (stock | current release | candidate, same cameras) in `build
   motion check. `scripts\tests\pose_closeup.py` renders one join or badge in a pose, camera fixed to a bone.
 - The ring where an arm is welded to the trunk needs one `skin` rule with `smooth` and `merge` over the whole
   ring. A single corner set by hand stands out as a fin or a wing.
+- If that weld still shows ridges in motion, cut the arm off the trunk: shape rule kind `split` (Warden v9, at
+  the owner's request). The arm becomes its own closed piece with its root tucked inside the trunk (`tuck`), the
+  trunk gets a lid, and the trunk around the hole follows the spine only (`trunk_column`, stock's own average
+  per height). Left at the trunk's surface the arm's root swings out of the chest as a fin; a trunk rim left on
+  clavicle and scapula crumples. Check with `pose_closeup.py --skin-only --pieces 3` (trunk and both arms, no
+  parts) and `mesh_holes.py -- <glb> body 3`. To go back to the weld put `"off": true` on the rule.
+- A neck must fill its collar in every pose: `move` with `"radial"` puts the neck's base ring on the collar's
+  inner outline, and one `skin` `set` gives that ring the collar's bone (Warden: "really skinny inside the
+  collar" when the ring followed the head).
+- `Make-Hero.ps1 -Base <hash>` builds on that cached body whatever the generator scripts look like now. Use it
+  while the generator is being changed for another hero: a recipe's rules address its body by position, and a
+  regenerated body moves under them. Warden's recipe is written against `base_5CFEE65D197E`.
 - A generator hero moved to a recipe is generated with `--decals head=<n>` only: floating marks on torso and
   arms tear off in motion (Haze's "weird white squares").
 - Show the owner one deliberate candidate with its sheet, not a batch of variants.
@@ -194,6 +206,8 @@ Three separate things, never inferred from one another: **installed** (what is i
   roll back with `Uninstall-Mods.ps1` and `Patch-GameInfo.ps1 -Disable`. A machine without Python (the laptop)
   installs only paks listed in `out\release\release.json`; `Promote-Build.ps1 -ListOnly` writes that list for the
   current release without changing a pak, the ledger or an approval.
+  The running game keeps its paks open: replacing one fails ("could not replace ... close the game") and leaves
+  the old pak in place. Close the game and run the install again; never stop the game yourself.
 - `Get-ModState.ps1` prints installed / technical / approved per slot. `Set-Approval.ps1` records a verdict;
   use it only with the owner's actual words and scope (approving a head is not approving the hero).
 - `releases\ledger.json` is the record of every pak binary: hashes, sources, command, approval history.
