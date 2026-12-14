@@ -12,6 +12,8 @@ signature checked) is in `tools\gh\bin\gh.exe`, signed in as the owner. Push wit
 if a plain `git push` asks for a login. Keep the repository private.
 `out\release` (the promoted paks and `release.json`) is tracked, so the laptop gets everything from GitHub:
 **after every promotion, commit and push `out\release`** (the owner asked for this, 2026-12-13).
+On the laptop, `docs\LAPTOP_INSTALL_PROMPT.md` is the prompt for an Opus session that only installs the paks.
+`Get-ModState.ps1` cannot run there (it calls `vpk_check.py` through Python without checking for it first).
 
 ## Installed 2026-12-13: Haze v7 and Warden v7. Waiting for the owner's in-game look. Read this first.
 
