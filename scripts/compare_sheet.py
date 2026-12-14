@@ -3,11 +3,13 @@
   blender -b --factory-startup --python compare_sheet.py -- --out <path base>
           --col stock=<stock glb with materials>:texture --col current=<glb>:vertex --col candidate=<glb>:vertex
           [--views front,threeq,back,side,head_front,head_34,head_side,torso,gun]
+          [--view neck=0,-1,0:0,0,2.3:0.9 ...]   (extra cameras; name them in --views to render them)
 
 Every column is a glb exported by Source 2 Viewer (the stock model, or a compiled .vmdl_c of ours), so all are in
 the same bind pose, at the same scale, lit by the same lamp. Cameras are framed on the FIRST column only, so a
 model that is too big, too small or shifted shows as such. Columns appear left to right in the order given.
-Writes <out>_<view>.png. "texture" shows a model's textures, "vertex" its vertex colours as the game reads them.
+Writes <out>_<view>.png. "texture" shows a model's textures, "vertex" its vertex colours as the game reads them,
+"grey" plain grey with highlights (shape and lighting only).
 """
 import argparse
 import sys
@@ -21,6 +23,9 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--col", action="append", required=True)
 ap.add_argument("--views", default="front,threeq,back,side,head_front,head_34,head_side,torso,gun")
+ap.add_argument("--view", action="append", default=[],
+                help="an extra camera: name=dx,dy,dz:cx,cy,cz:size[:cut] (side the camera is on, centre, width in metres; "
+                     "cut = a section through the centre)")
 ap.add_argument("--skip", default="Icosphere")
 ap.add_argument("--width", type=int, default=640)
 ap.add_argument("--height", type=int, default=820)
@@ -32,7 +37,7 @@ cols = []
 for spec in args.col:
     label, rest = spec.split("=", 1)
     path, _, mode = rest.rpartition(":")
-    if mode not in ("texture", "vertex"):
+    if mode not in ("texture", "vertex", "grey"):
         path, mode = rest, "vertex"
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path, bone_heuristic="BLENDER", guess_original_bind_pose=True)
@@ -87,6 +92,14 @@ if guns:
     glo, ghi = bounds(guns)
     views["gun"] = ((-1.0, -0.25, 0.1), (glo + ghi) / 2.0, max(ghi - glo) * 1.15)
 
+cuts = set()
+for spec in args.view:
+    vname, rest = spec.split("=", 1)
+    f = rest.split(":")
+    views[vname] = (tuple(float(x) for x in f[0].split(",")), Vector([float(x) for x in f[1].split(",")]), float(f[2]) / 1.12)
+    if len(f) > 3 and f[3] == "cut":                 # a section: hide everything in front of the centre
+        cuts.add(vname)
+
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_WORKBENCH"
 sh = scene.display.shading
@@ -115,12 +128,15 @@ for name in [v.strip() for v in args.views.split(",") if v.strip()]:
     direction = Vector(d).normalized()
     cam_data.ortho_scale = vsize * 1.12
     cam.location = Vector(centre) + direction * size * 3.0
+    cam_data.clip_start = size * 3.0 if name in cuts else 0.1
     cam.rotation_euler = (Vector(centre) - cam.location).to_track_quat("-Z", "Y").to_euler()
     tiles = []
     for col in cols:
         for o in all_meshes:
             o.hide_render = o not in col["meshes"]
-        sh.color_type = "TEXTURE" if col["mode"] == "texture" else "VERTEX"
+        sh.color_type = {"texture": "TEXTURE", "vertex": "VERTEX", "grey": "SINGLE"}[col["mode"]]
+        sh.single_color = (0.6, 0.6, 0.6)
+        sh.show_specular_highlight = col["mode"] == "grey"
         path = "%s_%s_%s.png" % (args.out, name, col["label"])
         scene.render.filepath = path
         bpy.ops.render.render(write_still=True)

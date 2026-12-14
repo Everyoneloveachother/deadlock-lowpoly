@@ -46,6 +46,7 @@ Skeletons are never changed. No LOD meshes are authored.
 - CS2 + Workshop Tools: `C:\Games\Steam\steamapps\common\Counter-Strike Global Offensive`.
 - Source 2 Viewer CLI 21.2: `tools\s2v\Source2Viewer-CLI.exe`.
 - Output discipline: a decompiled hero folder holds 300+ files. Never list one recursively without a filter.
+- Give Blender absolute output paths. It resolves a relative one against the drive root (`C:\work\...`), outside the project.
 
 ## Building a hero
 
@@ -133,13 +134,40 @@ Output to a path without a trailing backslash, or to a folder with no spaces, th
 a comparison sheet (stock | current release | candidate, same cameras) in `builds\<name>\<id>\sheet\`.
 
 - The generator makes only the plain body (torso, arms, legs, head). It is cached and never reruns for a part edit.
+  The cache key includes the recipe's `"generator"` section, notes and all: do not edit that section unless a
+  regeneration is wanted.
 - Everything with character (helmet, face, straps, kit, gun) is a named part in the recipe, built by
-  `scripts\hero_parts.py`: kinds `lathe`, `box`, `obb`, `strip`, `band`, `mark`, `blend` (a hand-made mesh).
-  Parts are measured from the stock model where possible and are never welded to anything.
+  `scripts\hero_parts.py`: kinds `lathe`, `rings`, `box`, `obb`, `prism`, `strip`, `band`, `mark`, `blend` (a
+  hand-made mesh). Parts are measured from the stock model where possible and are never welded to anything.
+- The plain body can be corrected in the recipe's `"shape"` section without rerunning the generator: `move`
+  (shift, scale or set the vertices inside a box) and `mirror` (make the right half the mirror image of the left;
+  keep it last). Part kind `rings` stacks level rings with their own centres (Warden's shoulder caps).
+- A gun or other rigid kit is built from `prism` parts (bars and stepped cylinders) placed in a named frame from
+  the recipe's `"frames"` section and listed under `"parts_only"`, so its generated version is ignored.
+- Flat things on a round limb must follow it: a `strip` with `"drape"`, or a `mark` with `"columns"` and
+  `"wrap"`. A flat plate stands off the limb at its edges and the owner sees it.
 - To change one feature, edit that part in the recipe and rerun. The run prints which parts changed against the
-  previous candidate; anything else in that list is a bug.
+  previous candidate. Parts lying on the body may re-settle by millimetres when the body changes; anything else
+  in that list is a bug.
 - A whole-hero generator run with different flags is the old workflow the owner rejected for Warden
   ("pretty damn bad"); do not go back to it to fix a feature.
+- Bone weights decide how it looks in the game; the rest-pose sheet cannot show them. A part's `"bone"` is a bone
+  name (rigid), `"follow"` (moves with the body surface under it) or `"stock:<object>"` (moves as the stock
+  model's skin does there; for parts standing off the body, like shoulder caps). A stiff patch (badge, button)
+  gets `"skin_at"`. Body weights are corrected with shape rules of kind `skin`. A coat or skirt has no cloth
+  simulation in our model: give its hem `skin` rules so it follows the thighs (see Warden).
+- **Before showing a hero, look at it in motion**: `scripts\tests\anim_glb.py` renders the candidate in the stock
+  model's own run, crouch and idle animations, from behind as the game camera sees it. The owner found crumpled
+  badges, torn coat hems and stretched arm backs in-game that every rest-pose picture had passed.
+  Add `--light rim.sl`: the default light hides folds the game shows. `scripts\tests\anim_drift.py` counts, per
+  body region, the edges that fold away from their rest angle; compare a candidate with the installed pak.
+- The generator copies each body vertex's bone weights from the nearest stock layer (belt, strap, shirt, pack),
+  so one ring of a trunk can sit on three bones and shear into panels in motion (Haze: "paneling", "seams").
+  Fix it in the recipe with `skin` rules: `"column"` (spine weights by height, from stock's own average per
+  height), `"smooth"` (spread arm and leg shares over armpits and hips; trunk only, smoothing whole arms made
+  elbows drift), `"merge"` (a cluster of slivers shares one set of weights). See `config\heroes\haze.json`.
+- A generator hero moved to a recipe is generated with `--decals head=<n>` only: floating marks on torso and
+  arms tear off in motion (Haze's "weird white squares").
 - Show the owner one deliberate candidate with its sheet, not a batch of variants.
 
 ## Builds, release, approval (since 2026-12-01)

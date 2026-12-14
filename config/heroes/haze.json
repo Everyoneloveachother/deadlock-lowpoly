@@ -1,0 +1,465 @@
+{
+  "hero": "haze",
+  "model": "models/heroes_staging/haze/haze",
+  "pak": 40,
+  "triangle_budget": 2500,
+  "notes": [
+    "Plain body from the generator: torso, arms, legs, head with its face marks, hair bun, backpack box, two guns.",
+    "Nothing is drawn on the torso or arms by the generator (its floating marks tore off in motion); such things are named parts below.",
+    "Coordinates: stock bind pose, Z up, she faces -Y, her left hand is at +X."
+  ],
+  "generator": {
+    "map": "body=haze.body,haze_gun_l=haze.haze_gun_l,haze_gun_r=haze.haze_gun_r",
+    "budget": "body=1700,haze_gun_l=120,haze_gun_r=120",
+    "args": [
+      "--piece",
+      "backpack",
+      "--fade",
+      "head",
+      "--palette-merge",
+      "0.16",
+      "--hue-merge",
+      "0.11",
+      "--merge-gradients",
+      "--prop-per-bone",
+      "--decals",
+      "head=8",
+      "--max-rings",
+      "torso=15,head=11,arm=8,leg=9,lobe=5,hat=7,prop=6",
+      "--tolerance",
+      "0.004"
+    ]
+  },
+  "palette": {
+    "orange": [
+      0.624,
+      0.323,
+      0.117
+    ],
+    "navy": [
+      0.25,
+      0.235,
+      0.296
+    ],
+    "knife_white": [
+      0.78,
+      0.7,
+      0.64
+    ],
+    "badge_orange": [
+      0.62,
+      0.32,
+      0.18
+    ],
+    "pin_gold": [
+      0.85,
+      0.67,
+      0.38
+    ]
+  },
+  "shape": [
+    {
+      "name": "fill under chest a",
+      "kind": "move",
+      "mirror": true,
+      "box": [
+        [
+          0.04,
+          -0.1,
+          1.685
+        ],
+        [
+          0.07,
+          -0.08,
+          1.697
+        ]
+      ],
+      "set": {
+        "y": -0.193
+      },
+      "note": "the stock top hangs over a belt of knives; the generator made the gap a slot 10 cm deep. The owner saw it as a piece missing from her stomach."
+    },
+    {
+      "name": "fill under chest b",
+      "kind": "move",
+      "mirror": true,
+      "box": [
+        [
+          0.15,
+          -0.06,
+          1.685
+        ],
+        [
+          0.165,
+          -0.045,
+          1.697
+        ]
+      ],
+      "set": {
+        "x": 0.148,
+        "y": -0.143
+      }
+    },
+    {
+      "name": "round the bottom a",
+      "kind": "move",
+      "mirror": true,
+      "box": [
+        [
+          0.05,
+          0.12,
+          1.405
+        ],
+        [
+          0.075,
+          0.15,
+          1.42
+        ]
+      ],
+      "set": {
+        "y": 0.165
+      },
+      "note": "owner: 'her butt too is like weirdly sharp. It should be a little bit more round.' The ring above the widest one sat 5 cm in, so the outline came to a point; stock is 0.14 to 0.18 here."
+    },
+    {
+      "name": "round the bottom b",
+      "kind": "move",
+      "mirror": true,
+      "box": [
+        [
+          0.15,
+          0.08,
+          1.405
+        ],
+        [
+          0.175,
+          0.1,
+          1.42
+        ]
+      ],
+      "set": {
+        "y": 0.112
+      }
+    },
+    {
+      "name": "round the bottom c",
+      "kind": "move",
+      "mirror": true,
+      "box": [
+        [
+          0.055,
+          0.17,
+          1.275
+        ],
+        [
+          0.08,
+          0.185,
+          1.292
+        ]
+      ],
+      "set": {
+        "y": 0.181
+      }
+    },
+    {
+      "name": "round the bottom d",
+      "kind": "move",
+      "mirror": true,
+      "box": [
+        [
+          0.065,
+          0.135,
+          1.212
+        ],
+        [
+          0.085,
+          0.155,
+          1.23
+        ]
+      ],
+      "set": {
+        "y": 0.153
+      },
+      "note": "the curve from the waist over the widest point to the thigh now turns by 13, 20 and 20 degrees per ring; it was 2, 29 and 19, and on the installed model one ring made the whole corner"
+    },
+    {
+      "name": "under chest: trunk only",
+      "kind": "skin",
+      "mirror": true,
+      "box": [
+        [
+          0.04,
+          -0.2,
+          1.685
+        ],
+        [
+          0.155,
+          -0.135,
+          1.697
+        ]
+      ],
+      "set": {
+        "spine_1": 0.5,
+        "spine_2": 0.5
+      },
+      "note": "the two vertices moved out of the slot came from beside the armpit and still followed the arm by a fifth; on the chest that folded the strip under the bust whenever an arm swung"
+    },
+    {
+      "name": "trunk by height",
+      "kind": "skin",
+      "box": [
+        [
+          -0.3,
+          -0.25,
+          1.38
+        ],
+        [
+          0.3,
+          0.35,
+          1.965
+        ]
+      ],
+      "rigid": [
+        "spine_2"
+      ],
+      "column": [
+        [
+          1.4,
+          {
+            "pelvis": 1.0
+          }
+        ],
+        [
+          1.48,
+          {
+            "pelvis": 0.25,
+            "spine_0": 0.15,
+            "spine_1": 0.6
+          }
+        ],
+        [
+          1.56,
+          {
+            "spine_0": 0.05,
+            "spine_1": 0.95
+          }
+        ],
+        [
+          1.62,
+          {
+            "spine_1": 0.82,
+            "spine_2": 0.18
+          }
+        ],
+        [
+          1.7,
+          {
+            "spine_1": 0.5,
+            "spine_2": 0.5
+          }
+        ],
+        [
+          1.76,
+          {
+            "spine_1": 0.05,
+            "spine_2": 0.85,
+            "spine_3": 0.1
+          }
+        ],
+        [
+          1.84,
+          {
+            "spine_2": 0.5,
+            "spine_3": 0.5
+          }
+        ],
+        [
+          1.92,
+          {
+            "spine_2": 0.2,
+            "spine_3": 0.7,
+            "neck_0": 0.1
+          }
+        ],
+        [
+          1.975,
+          {
+            "spine_3": 0.35,
+            "neck_0": 0.65
+          }
+        ]
+      ],
+      "note": "The generator copied each vertex's weights from the nearest stock layer (belt of knives, straps, shirt, pack), so one ring of the trunk sat on three different bones and sheared into panels when she bent. The table is stock's own average per height. Vertices wholly on spine_2 are the backpack."
+    },
+    {
+      "name": "even the joins",
+      "kind": "skin",
+      "box": [
+        [
+          -0.222,
+          -0.25,
+          1.3
+        ],
+        [
+          0.222,
+          0.35,
+          2.06
+        ]
+      ],
+      "smooth": 2,
+      "rigid": [
+        "head",
+        "spine_2"
+      ],
+      "note": "trunk only, up to the inner side of the arms: spreads the arm and leg shares over the armpits, hips and neck so the skin between arm and trunk stretches evenly instead of folding. The outer arm is left as generated (smoothing all of it made the elbows drift 6 cm)."
+    },
+    {
+      "name": "neck stitch as one",
+      "kind": "skin",
+      "box": [
+        [
+          -0.1,
+          -0.16,
+          1.955
+        ],
+        [
+          0.1,
+          0.11,
+          2.07
+        ]
+      ],
+      "smooth": 1,
+      "merge": 0.012,
+      "rigid": [
+        "head",
+        "spine_2"
+      ],
+      "note": "the head ring, collar and trunk top meet in clusters of slivers a few millimetres apart; each cluster now shares one set of weights so the throat and nape do not crumple when the head turns"
+    },
+    {
+      "name": "crotch middle",
+      "kind": "skin",
+      "box": [
+        [
+          -0.01,
+          -0.12,
+          1.12
+        ],
+        [
+          0.01,
+          0.1,
+          1.16
+        ]
+      ],
+      "set": {
+        "pelvis": 0.5,
+        "leg_upper_L": 0.25,
+        "leg_upper_R": 0.25
+      },
+      "note": "the two middle vertices between the legs were skinned to one leg; mirrored, each half would hang on its own leg and the seam would open in a stride"
+    },
+    {
+      "name": "left = right",
+      "kind": "mirror",
+      "eps": 0.004,
+      "note": "eps: the hair bun's middle vertices sit a millimetre off the middle"
+    }
+  ],
+  "paint": [
+    {
+      "name": "chest edge at the sides",
+      "box": [
+        [
+          0.15,
+          -0.13,
+          1.692
+        ],
+        [
+          0.18,
+          -0.05,
+          1.72
+        ]
+      ],
+      "mirror": true,
+      "from": "navy",
+      "to": "orange",
+      "note": "four faces beside the vertex moved out of the slot were belt-coloured and stood up as a navy tab on each side of the chest edge"
+    }
+  ],
+  "parts": [
+    {
+      "name": "knives_front",
+      "kind": "mark",
+      "mirror": true,
+      "at": [
+        0.121,
+        -0.15,
+        1.612
+      ],
+      "shape": "diamond",
+      "size": [
+        0.075,
+        0.105
+      ],
+      "color": "knife_white",
+      "wrap": true,
+      "lift": 0.008,
+      "note": "the white marks under the chest (stock: the throwing knives in her belt). In v5 they floated on one vertex's bone and straddled the slot under the chest; here they lie on the belt below the chest edge and every corner moves with the skin under it"
+    },
+    {
+      "name": "knives_back",
+      "kind": "mark",
+      "mirror": true,
+      "at": [
+        0.13,
+        0.125,
+        1.565
+      ],
+      "shape": "octagon",
+      "size": [
+        0.05,
+        0.085
+      ],
+      "color": "knife_white",
+      "lift": 0.006,
+      "note": "the white dots on her lower back (stock: the two knives hanging beside the pack). No wrap: its rays met the forearm hanging beside the waist and stretched the dot onto it; at 5 cm wide a flat plate stands 2 mm off the waist at its edges"
+    },
+    {
+      "name": "hip_badge",
+      "kind": "mark",
+      "mirror": true,
+      "at": [
+        0.203,
+        -0.053,
+        1.409
+      ],
+      "shape": "octagon",
+      "size": [
+        0.055,
+        0.09
+      ],
+      "color": "badge_orange",
+      "lift": 0.006,
+      "note": "the orange badge on each hip, as in v5"
+    },
+    {
+      "name": "chest_pin",
+      "kind": "mark",
+      "at": [
+        0.125,
+        -0.135,
+        1.848
+      ],
+      "shape": "diamond",
+      "size": [
+        0.045,
+        0.026
+      ],
+      "color": "pin_gold",
+      "wrap": true,
+      "lift": 0.008,
+      "note": "her left side only, as on stock (the ribbon bar over the pocket) and in v5"
+    }
+  ],
+  "notes_parts": "Guide points of the marks are the centres measured on the installed v5 model and must lie within a centimetre or two of the skin: the mark goes to the nearest surface, and a guide held far out lands on the pack or a forearm."
+}

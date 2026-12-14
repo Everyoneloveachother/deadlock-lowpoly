@@ -259,6 +259,225 @@
                                       "date":  "",
                                       "seen_in_game":  false
                                   }
+                 },
+                 {
+                     "sha256":  "3366CD7124C80A3AEFD99A7F48312312723C15A5B431390D5EED377807F6FB61",
+                     "pak":  41,
+                     "hero":  "warden",
+                     "model":  "models/heroes_staging/warden/warden.vmdl_c",
+                     "bytes":  1619739,
+                     "built":  "2026-12-11T15:00:32",
+                     "game_build":  "27328434",
+                     "stock_crc":  "BE72DDE9",
+                     "build":  "builds\\warden\\20261211_150028_v6",
+                     "recipe":  {
+                                    "path":  "C:\\DeadlockModding\\config\\heroes\\warden.json",
+                                    "sha256":  "F89505F03F9F83CC65AE553913297FACE21A92E90175C0869D024B2AED6E5BC3"
+                                },
+                     "sources":  [
+                                     {
+                                         "stock_mesh":  "body",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261211_150025_v6\\warden_body.fbx",
+                                         "sha256":  "633ADF051F36108F73EB31D04480E9F0E6349FBBFD4EB9D3AF03B1C4010CE790"
+                                     },
+                                     {
+                                         "stock_mesh":  "gun",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261211_150025_v6\\warden_gun.fbx",
+                                         "sha256":  "3CDA308223AA0F1E27D076464FA7EA2A67DF815765195A51AE34B53186CB6DDF"
+                                     },
+                                     {
+                                         "stock_mesh":  "cage_hand",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261211_150025_v6\\warden_cage_hand.fbx",
+                                         "sha256":  "B9BA374E4FC77D808C65B1E97F938951D6B716A4E608CCCC6FA8B116905D5EEA"
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "e5f16ff",
+                                      "uncommitted_changes":  true,
+                                      "scripts":  {
+                                                      "Build-Hero.ps1":  "D3DF19A50C5768AC",
+                                                      "rehost_vmdl.py":  "8700344A4CB3A341",
+                                                      "lowpoly_hero.py":  "C5BC12BF730F117D",
+                                                      "lowpoly_loft.py":  "582FC8B4689C318C",
+                                                      "vpk_check.py":  "2F0AEA78D3D363A6"
+                                                  }
+                                  },
+                     "archive":  "releases\\archive\\pak41_warden_3366CD7124C8.vpk",
+                     "promoted":  "2026-12-11T18:35:57",
+                     "replaced":  "A1B2307777DD36595AE10354A064FC3842C108A40208F2F5F48EBFC78CA53A68",
+                     "note":  "",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-11T18:35:57",
+                                       "build_checks":  {
+                                                            "triangles":  2468,
+                                                            "vertices":  2144,
+                                                            "draw_calls":  3,
+                                                            "bones":  131,
+                                                            "triangle_budget":  2500,
+                                                            "stock_skeleton_bones":  131,
+                                                            "vertex_colours":  true,
+                                                            "stock":  {
+                                                                          "triangles":  184303,
+                                                                          "vertices":  79844,
+                                                                          "draw_calls":  6
+                                                                      }
+                                                        },
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "none",
+                                      "scope":  "",
+                                      "words":  "",
+                                      "date":  "",
+                                      "seen_in_game":  false
+                                  }
+                 },
+                 {
+                     "sha256":  "EB6ADE2A9C05016D1C6AE588079BC7276172A272A1BCA1AF92A8F6BF4D193D12",
+                     "pak":  40,
+                     "hero":  "haze",
+                     "model":  "models/heroes_staging/haze/haze.vmdl_c",
+                     "bytes":  1751185,
+                     "built":  "2026-12-12T01:38:51",
+                     "game_build":  "27334807",
+                     "stock_crc":  "41BE7040",
+                     "build":  "builds\\haze\\20261212_013847_v7",
+                     "recipe":  {
+                                    "path":  "C:\\DeadlockModding\\config\\heroes\\haze.json",
+                                    "sha256":  "9A6BA960B12CBFD9405C546544B75B5A68BDF43FAEF52879D1759A294B6121C8"
+                                },
+                     "sources":  [
+                                     {
+                                         "stock_mesh":  "body",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\haze\\20261212_013844_v7\\haze_body.fbx",
+                                         "sha256":  "AB20FF112ED6B1DA89F8E78559908459C6A6B3ECD6765405B6369C661F6A75AC"
+                                     },
+                                     {
+                                         "stock_mesh":  "haze_gun_l",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\haze\\20261212_013844_v7\\haze_haze_gun_l.fbx",
+                                         "sha256":  "E8380F45EBA80DD6C32D1EE786B11BF3F2B7C7019D099F56C9032377D8C870CD"
+                                     },
+                                     {
+                                         "stock_mesh":  "haze_gun_r",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\haze\\20261212_013844_v7\\haze_haze_gun_r.fbx",
+                                         "sha256":  "2F3F935CF2E3D81317FF648EA96D230C7A1984261BABB2C9C645B91B28FA74A8"
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "e5f16ff",
+                                      "uncommitted_changes":  true,
+                                      "scripts":  {
+                                                      "Build-Hero.ps1":  "D3DF19A50C5768AC",
+                                                      "rehost_vmdl.py":  "8700344A4CB3A341",
+                                                      "lowpoly_hero.py":  "C5BC12BF730F117D",
+                                                      "lowpoly_loft.py":  "582FC8B4689C318C",
+                                                      "vpk_check.py":  "2F0AEA78D3D363A6"
+                                                  }
+                                  },
+                     "archive":  "releases\\archive\\pak40_haze_EB6ADE2A9C05.vpk",
+                     "promoted":  "2026-12-13T01:39:40",
+                     "replaced":  "2D334497989276D1DF5EEC94A85C6D170DA0E1B915847C8D0633AC41A218562D",
+                     "note":  "",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-13T01:39:40",
+                                       "build_checks":  {
+                                                            "triangles":  1726,
+                                                            "vertices":  1540,
+                                                            "draw_calls":  3,
+                                                            "bones":  120,
+                                                            "triangle_budget":  2500,
+                                                            "stock_skeleton_bones":  120,
+                                                            "vertex_colours":  true,
+                                                            "stock":  {
+                                                                          "triangles":  104938,
+                                                                          "vertices":  149730,
+                                                                          "draw_calls":  6
+                                                                      }
+                                                        },
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "none",
+                                      "scope":  "",
+                                      "words":  "",
+                                      "date":  "",
+                                      "seen_in_game":  false
+                                  }
+                 },
+                 {
+                     "sha256":  "431F2F2D7264791E8164A070337FC6B68C61D2249F1A836E61311B1000B879CD",
+                     "pak":  41,
+                     "hero":  "warden",
+                     "model":  "models/heroes_staging/warden/warden.vmdl_c",
+                     "bytes":  1619481,
+                     "built":  "2026-12-12T00:00:15",
+                     "game_build":  "27334807",
+                     "stock_crc":  "BE72DDE9",
+                     "build":  "builds\\warden\\20261212_000011_v7",
+                     "recipe":  {
+                                    "path":  "C:\\DeadlockModding\\config\\heroes\\warden.json",
+                                    "sha256":  "0BEA2ADCEC657AEA5BA96A12CF9B9BC24E6E38BEE4AE2D30CAE46C62DBFA8879"
+                                },
+                     "sources":  [
+                                     {
+                                         "stock_mesh":  "body",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261212_000006_v7\\warden_body.fbx",
+                                         "sha256":  "FC804B1AFFDE59E29813BC1033FC0DC6F95254B99689171F6A225E12812218BA"
+                                     },
+                                     {
+                                         "stock_mesh":  "gun",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261212_000006_v7\\warden_gun.fbx",
+                                         "sha256":  "C3851D2485CB5EAE7DA2EF6FE1A48B38ACAD5F05BB565885D6603B70B7BC8039"
+                                     },
+                                     {
+                                         "stock_mesh":  "cage_hand",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261212_000006_v7\\warden_cage_hand.fbx",
+                                         "sha256":  "F4B1E3562E790840AD46CA873DCECA2960088CEA54F2110D746842E9211A3796"
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "e5f16ff",
+                                      "uncommitted_changes":  true,
+                                      "scripts":  {
+                                                      "Build-Hero.ps1":  "D3DF19A50C5768AC",
+                                                      "rehost_vmdl.py":  "8700344A4CB3A341",
+                                                      "lowpoly_hero.py":  "C5BC12BF730F117D",
+                                                      "lowpoly_loft.py":  "582FC8B4689C318C",
+                                                      "vpk_check.py":  "2F0AEA78D3D363A6"
+                                                  }
+                                  },
+                     "archive":  "releases\\archive\\pak41_warden_431F2F2D7264.vpk",
+                     "promoted":  "2026-12-13T01:39:40",
+                     "replaced":  "3366CD7124C80A3AEFD99A7F48312312723C15A5B431390D5EED377807F6FB61",
+                     "note":  "",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-13T01:39:40",
+                                       "build_checks":  {
+                                                            "triangles":  2468,
+                                                            "vertices":  2135,
+                                                            "draw_calls":  3,
+                                                            "bones":  131,
+                                                            "triangle_budget":  2500,
+                                                            "stock_skeleton_bones":  131,
+                                                            "vertex_colours":  true,
+                                                            "stock":  {
+                                                                          "triangles":  184303,
+                                                                          "vertices":  79844,
+                                                                          "draw_calls":  6
+                                                                      }
+                                                        },
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "none",
+                                      "scope":  "",
+                                      "words":  "",
+                                      "date":  "",
+                                      "seen_in_game":  false
+                                  }
                  }
              ]
 }

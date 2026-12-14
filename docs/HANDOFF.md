@@ -1,6 +1,388 @@
 # Handoff
 
-Last updated: 2026-12-01 (game build 27044539). Update this file at the end of every session.
+Last updated: 2026-12-13 (game build 27334807). Update this file at the end of every session.
+
+## Installed 2026-12-13: Haze v7 and Warden v7. Waiting for the owner's in-game look. Read this first.
+
+The owner asked: "Can we install the latest Haze and Warden?" That is a go-ahead to install, **not an approval**:
+the ledger approval for pak40 and pak41 is `none`.
+
+- `Promote-Build.ps1`: `out\release\pak40_dir.vpk` = Haze build `20261212_013847_v7` (EB6ADE2A9C05), replacing
+  v5 (2D3344979892, now in `releases\archive`). `out\release\pak41_dir.vpk` = Warden build `20261212_000011_v7`
+  (431F2F2D7264), replacing v6 (3366CD7124C8, in `releases\archive`).
+- `Install-Mods.ps1 -Include pak40`, then `-Include pak41`: both installed, strict check passed, no conflicts.
+  `Get-ModState.ps1`: both installed (= release), search path present, game build 27334807.
+- `-Include "pak40,pak41"` through `powershell.exe -File` selects nothing (it arrives as one string): run the
+  install once per pak.
+- Not done: neither hero seen in-game; matchmaking not re-tested; nothing committed.
+  (`out\release\release.json` was rewritten by the promotion and lists both new paks.)
+
+## Haze v7 candidate (2026-12-12, later): v6 plus the marks the owner wants kept.
+
+The owner on the v6 pictures (not seen in-game): "No, I like the orange badge and the white dots. I just want them
+to sit properly and move with the model so they don't clip and look funny." So removing the marks was wrong; the
+rest of v6 was not commented on. Not an approval of anything.
+
+**Candidate for the owner's eyes: `builds\haze\20261212_013847_v7`** (pak sha EB6ADE2A9C05, 1,726 of 2,500
+triangles, all build checks PASS). Not promoted, not installed (v5 is still in the game), not approved, not seen
+in-game, nothing committed. `builds\haze\20261212_010154_v6` is superseded (same body, no marks).
+`<build>\sheet\haze_*.png`: stock | v5 | v7 at rest; `motion_*.png`: v5 | v7 in game poses, hard light.
+
+v7 = the v6 body (everything in the next section) plus four named `mark` parts in `config\heroes\haze.json`,
+positions and colours measured from the installed v5 model:
+- `knives_front`: the white diamonds under the chest, one a side. Moved 3 cm down so they lie on the belt and no
+  longer straddle the chest edge. `wrap`, so every corner lies on the skin.
+- `knives_back`: the white dots on the lower back, one a side.
+- `hip_badge`: the orange badge on each hip.
+- `chest_pin`: the small gold pin, her left side only, as on stock and v5. It is the one thing that is not
+  mirrored (5 vertices, 4 faces); everything else passes the symmetry check.
+
+All four use the default `"follow"` weights: each corner takes the blended weights of the body triangle under it,
+and the body's weights are now smooth, so a mark moves exactly with the skin it lies on. In v5 each mark hung on
+its nearest vertex's bone and tore or sank in (half a back dot, a torn hip badge in the run pose).
+Trap met on the way: a mark goes to the surface nearest its guide point. Guides held 15 cm out landed on the
+backpack and a forearm; `wrap` rays from the back dots met the forearm. Keep guides within a centimetre or two of
+the skin, and do not `wrap` beside a hanging arm.
+
+Which mark the owner means by "the orange badge" is my reading (the hip badges; the orange arm patch was never
+removed). The chest pin came back too.
+
+## Haze: the owner's in-game verdict on v5 (2026-12-12) and the v6 candidate.
+
+Installed and judged in-game: Haze v5 (pak40, 2D3344979892). The owner's messages, in order:
+
+1. "And there's some similar issues on Haze. Again, like on the back of her neck and like the back of her arms or
+   upper like armpits, upper like her back of her shoulders. And like on her chest, there's a bunch of like
+   paneling between the sheets. Like it's not like one big smooth sheet of her upper torso. Like you just see the
+   seams. You see a lot of seams. I think that's what I mean. Yeah, just look for big visual bugs and distortions
+   on her."
+2. "Yeah, there's actually a lot of weird distortions around like her arms and her biceps and her neck, even the
+   front of her neck. And you see these like weird white squares on her in the latest screenshot. Look at the
+   latest screenshot. There's a lot of messed up things with her."
+3. "And her butt too is like weirdly sharp. It should be a little bit more round."
+4. "Again, see the latest screenshots. There's like a weird there's a piece missing in her stomach that needs it
+   needs to be pulled down her stomach to fill that, and the same on her back, the same spot there's missing."
+5. "And make sure haze is symmetric, cause i thuink shes supposed to be"
+
+None of this is an approval. Copies of the screenshots: `work\diag\haze_ingame_dec12\`.
+
+**Candidate at that point (superseded by v7 above): `builds\haze\20261212_010154_v6`** (pak sha 4EC221712BC2, 1,682 of 2,500
+triangles, all build checks PASS). Not promoted, not installed (v5 is still in the game), not approved, not seen
+in-game, nothing committed. `<build>\sheet\haze_*.png` are stock | v5 | v6 at rest; `motion_*.png` are v5 | v6 in
+the game's own poses under a hard light.
+
+Haze is now a recipe hero: `config\heroes\haze.json`, built with
+`Make-Hero.ps1 -Hero haze -Label <word>`. The old generator command line in "Commands that produced the current
+paks" made v5 and is superseded for anything new. The plain body is cached in
+`cache\heroes\haze\base_9DD12C92DB87` (1,678 triangles).
+
+What was wrong in v5 and what v6 does:
+
+| Owner saw | Cause | v6 |
+|---|---|---|
+| White squares, an orange diamond at the hip, shards at the collar | The generator's floating marks (`--decals`) on torso and arms; each hangs on its nearest vertex and tears off in motion | Generated with `--decals head=8`: marks on the head only. The knife handles and chest pin are gone with them |
+| A piece missing under the chest | One torso ring (z 1.69) sat 10 cm inside its neighbours: the slot where the stock top overhangs the knife belt | Two vertices a side moved out to the surface (`fill under chest a/b`) |
+| Chest in panels, seams; distorted arms, armpits, back of shoulders, neck | Not the lighting normals (they are smooth). **Bone weights**: the generator copies each vertex's weights from the nearest stock layer (belt, strap, shirt, pack), so neighbours on one ring sat on `spine_1`, `pelvis` and `spine_0` and sheared when she bent | `trunk by height` hands the spine weights out by height from stock's own per-height average; `even the joins` spreads arm and leg shares over armpits and hips; `neck stitch as one` gives each cluster of slivers at the collar one set of weights |
+| Bottom "weirdly sharp" | One ring at the widest point, the next 12 cm away | Three more torso rings (`--max-rings torso=15`) and four small moves; the outline now turns 13, 20, 20 degrees per ring instead of one corner |
+| Not symmetric | Generated halves differ | `left = right` (last shape rule). Checked on the compiled glb: every vertex has its mirror, 0 weight differences, 0 colour differences |
+
+Also fixed on the way: the two middle vertices between the legs were skinned to one leg; after mirroring each half
+would have hung on its own leg (`crotch middle`).
+
+Measured (11 poses, `scripts\tests\anim_drift.py`; edges that fold more than 60 degrees away from their rest angle):
+
+| Region | v5 | v6 |
+|---|---|---|
+| Shoulders and upper arms | 88 | 64 |
+| Chest and upper back | 34 | 31 |
+| Stomach and waist | 24 | 5 |
+| Head and neck | 4 | 2 |
+
+Still weak, said plainly:
+- Shoulders and armpits are better, not clean: 64 edges still fold hard there. The arm tube meets the trunk in a
+  ring of long thin faces; weights alone do not fix that, the topology would have to change (generator work).
+- The back "same spot": the back ring at that height was not pinched in the mesh. What showed in-game was the
+  shearing at the belt line, which the by-height weights remove. If the owner still sees a gap there in v6, it is
+  the hump below the backpack (our skin follows the stock kit there, 6 cm outside the stock body).
+- The waist now drifts up to 5 cm from where stock's outer layer goes in a deep bend (v5: 0). That is the price
+  of one smooth trunk instead of layers copied from belt and shirt. It is inside the stock outline at rest.
+- The dark panel on the chest is her neckerchief as a centred rectangle. Stock's hangs slightly to one side; ours
+  is centred because of the symmetry request.
+
+Tooling added this session (all uncommitted):
+- `hero_parts.py`, shape rule kind `skin`: `"column"` (weights by height), `"smooth"` with `"keep"`, `"rigid"`,
+  `"merge"` (clusters share weights). Mirror rule: `"eps"` for middle vertices a millimetre off centre.
+- `scripts\tests\anim_drift.py`: drift from the stock surface and the crease count per region, per pose.
+  **Low drift is not proof of a good skin** (v5 drifts least and looks worst); the crease count is the one that
+  matches what the owner sees. Do not feed it additive clips (`shoot_*`).
+- `scripts\tests\anim_glb.py --light rim.sl`: a hard light that shows folds the way the game does. The default
+  studio light hides them.
+- Stock Haze with 13 animation clips: `cache\27334807\stock\glb_anim\models\heroes_staging\haze\haze.glb`.
+  Installed v5 as glb: `cache\release_glb\2D3344979892\`.
+
+Not done: v6 not seen in-game; the owner's still-open question on Warden v7 (promote and install?);
+`Test-Safety.ps1` not rerun (its scripts are untouched); the other generator heroes have not had this motion check.
+
+## Owner's verdict on Warden v6 in-game (2026-12-11 night), and the v7 candidate.
+
+Installed and judged in-game: v6 (pak41, 3366CD7124C8). In the owner's words: "So, like, the way the back of his
+arms attach in game when he's like moving and stuff, it kind of stretches out weird. I noticed some of the same
+sort of stuff with a bunch of their parts, like when their heads move and stuff. I think it's just kind of hard to
+get the pieces stitched together so when they move it looks good. But also like the badge on his arm and like his
+sash and stuff, I don't know, it comes out like all wrinkled and crinkly and weird in game. If you see my
+screenshots I took. Try and have another pass to just like fix up some accuracy on him, just like little tidy up
+things. And the way his legs move like above the knee is like really weird. Maybe not like above the knee, but
+like the part where his legs connect to his torso, like in that area, is messed up. It looks weird. See the
+screenshots again." Not an approval.
+
+The owner's screenshots are Steam's (`<Steam>\userdata\<id>\760\remote\1422450\screenshots`); copies and crops are in
+`work\diag\warden_ingame_dec11\`. One of them (22:41) shows the matchmaking search screen, so the queue starts
+with the re-applied search path.
+
+**The lesson: rest-pose sheets cannot show any of this.** Every problem was in the bone weights, not the shape.
+`scripts\tests\anim_glb.py` now puts a candidate into the stock model's own animations (run, crouch, idle) and
+renders it; its header has the one-off export command. Stock Warden with eleven animations is in
+`cache\27328434\stock\glb_anim\`. Use it before showing any hero.
+
+**Candidate for the owner's eyes: `builds\warden\20261212_000011_v7`** (pak sha 431F2F2D7264, 2,468 triangles,
+all build checks PASS). Not promoted, not installed (v6 is still what is in the game), not approved, nothing
+committed. `<build>\sheet\motion_*.png` are v6 | v7 in the game's poses; `review_*.png` are stock | v6 | v7 at
+rest (identical shape, as intended).
+
+What was wrong and what v7 does:
+1. Parts picked up the weights of the nearest body *vertex*, so two neighbouring vertices of a strip or badge could
+   sit on different bones and the part crumpled in motion (cord, straps, chevrons). `hero_parts.py`: `"follow"`
+   now blends the three corners of the body triangle under each vertex. New `"skin_at"` gives a stiff patch one
+   set of weights from one spot (`"at"` or a point): used for the arm badge and its stripes, the buttons, the
+   buckle and the pouches. New `"bone": "stock:<object>"` takes the weights from the stock model's own skin: used
+   for the shoulder caps.
+2. The coat: stock's is cloth-simulated; the generator dropped the cloth bones, which left three hem vertices
+   per side on the thigh and the rest on the pelvis, so the hem tore into flaps when he ran. New shape rule kind
+   `"skin"` (set or blend the weights of the body vertices in a box). Sixteen rules: the middle strip at front and
+   back follows both thighs equally (so the painted wedges lying on it stay flat), each side follows its own
+   thigh (hem 0.65-0.70, next ring 0.45-0.50, ring under the belt 0.20), the back less than the front.
+3. Back of the arms: the sleeve faces at the back of the armpit hang on one corner vertex that was mostly on the
+   shoulder blade, so they stretched into a dark fin beside the cap when the arms came forward. That corner is
+   now half arm, and the faces that move with the back are painted coat colour. **Better, not gone**: a small
+   coat-coloured fold remains (see `motion_idle_arm_backs.png`). Tried and rejected: corner fully on the arm
+   (swings out as a dark wing), corner moved inward (dark blades), painting the two long web faces navy (navy
+   blades down the sleeve; they reach far down the arm).
+4. Still weak: from the front in a deep crouch the coat's middle strip sits between the thighs in folds. From
+   behind (the game camera) it is clean.
+
+Not done: the owner's remark about other heroes' heads in motion (generator heroes; needs the same motion check
+on Haze); `Test-FbxRoute.ps1` not rerun (export path untouched); v7 not seen in-game.
+
+## Earlier the same evening: Warden v6 promoted and installed, the owner's in-game look followed (above)
+
+- The owner answered "Yes, install v6" to "Promote and install Warden v6 so you can see it in-game?". That is a
+  go-ahead to install, **not an approval**: ledger approval for pak41 is `none`.
+- `Promote-Build.ps1`: `out\release\pak41_dir.vpk` is now build `20261211_150028_v6` (3366CD7124C8); the old v2
+  pak (A1B2307777DD) is in `releases\archive`. `Install-Mods.ps1 -Include pak41`: installed, strict check passed.
+- **A game update had reset `gameinfo.gi`** (file dated Dec 10 13:13, no search-path block), so no pak was loading
+  since then. Re-applied with `Patch-GameInfo.ps1` (search paths only, no convars); backup of the reset file:
+  `backups\gameinfo\27330758_B104F2D5.gi`. `Get-ModState.ps1` now reports the search path present.
+- Game build is 27330758 (steam.inf changed Dec 11 17:38; `pak01_dir.vpk` is unchanged since Dec 10 22:12, the
+  file v6 was built against). The five stock hero models we replace (frank, hornet, ivy, haze, warden) have the
+  same CRC in the current stock index as in every earlier index, so all five installed paks still match stock.
+- Not done: no in-game look by anyone yet; matchmaking queue-and-cancel not re-tested after re-patching; nothing
+  committed. Roll back with `Uninstall-Mods.ps1` and `Patch-GameInfo.ps1 -Disable`.
+
+## Owner's verdict on Warden v4 (2026-12-11), in the owner's words. Read this first.
+
+Judged: `builds\warden\20261207_191940_v4`. Not an approval; a list of changes. Same session as 2026-12-07 is
+the one writer.
+
+- Shoulder caps: "The shoulder pads look better. The bottoms on the outside could be tucked in just the tiniest
+  bit so that they touch the side of the top of the arm, like the side where the bicep is. So I think they almost
+  look a little too big and bulky. It's like they're too kind of tall almost."
+- Chest, traps, upper back: "still this seam and transition, especially around like his upper kind of traps and
+  shoulder area, his chest to shoulder transition, still kind of has like deep divots on either side of his chest
+  and like up at the top too, and on the back there's like deep creases between his shoulder and his upper back.
+  They could be smoothed a bit like the original, just like kind of an accuracy pass around his upper shoulders
+  and traps area."
+- Below the belt: "in the region like below the brown belt to like where the legs start. I think we gotta also do
+  an accuracy pass there. Like, I don't know if I want to fully add the missing like triangle wedge that would be
+  between his legs there, or just paint it a little bit, like put a kind of darker triangle there between his legs
+  and like crotch area to kind of simulate the original, or if you could just make that more accurate."
+- Gun: "the gun, like just the one piece that is the gun still looks pretty abhorrent, the gun itself. You could
+  make the gun like fairly accurate and then roll it back from there."
+- Neck: "keep the shapes we have, but morph them to be like closer to the original silhouette ... he doesn't have
+  a neck. The original has a neck, so I think we need to like kind of tighten up, push down, shrink his whole like
+  kind of upper chest strap and shoulders area, and like squish it just a little bit, move it the tiniest little
+  bit down as well, so that we can fit in that little neck collar, the collar of his jacket for his neck, because
+  that's missing from our one, and that makes his head look kind of very squished in. I guess that kind of does
+  contribute to the RuneScape look, but I think you can give him just a teensy bit of a neck, of like the cylinder
+  neck showing, and it won't ruin the cartoon look, but it will still make it more accurate."
+- Small things: "Also needs a bunch of accuracy stuff fixed, like the badge on the side of his arms. Just little
+  bug clippings and stuff that I see all over him, like his mustache clips through the hat. There's some clipping
+  on the sash. Lots of little tiny accuracy fixes to be made."
+
+## Owner's verdict on Warden v5 (2026-12-11, later the same day), and the v6 candidate
+
+Judged: `builds\warden\20261211_144121_v5`. In the owner's words: "Sorry, pull the shoulder pads down again a
+little bit like they were. Not sure why I told you to tuck them up, but they were good before. Other than that,
+pretty much everything else looks great. Just his legs, like his quads, don't quite contact his torso. So like
+those quads like extend up into the torso so you don't see that gap." Not recorded as an approval: it names two
+changes, and nothing has been seen in-game.
+
+**Candidate for the owner's eyes: `builds\warden\20261211_150028_v6`** (pak sha 3366CD7124C8, 2,468 triangles of
+2,500, 3 draw calls, all build checks PASS). Not promoted, not installed, not approved, nothing committed.
+`<build>\sheet\review_<view>.png` are stock | v5 as judged | v6 (front, threeq, back, side, torso, torso_back,
+legs, legs_back, legs_low, shoulder). Posed renders: `work\diag\warden_dec11\v6_pose_*.png`, no holes or spikes.
+
+What v6 changes against v5 (parts changed: `base`, `shoulder_cap`, nothing else):
+1. Shoulder caps: the bottom rim is back at its v4 height (z 2.060, was 2.090 in v5) and most of the way back
+   out (x 0.565; v4 0.572, v5 0.548); the widest ring is at x 0.588 (v4 0.598, v5 0.580). The lower top and the
+   stock front/back depth from v5 stay, because the neck and the filled joins depend on them. My reading of
+   "like they were": the lower edge, not the whole v4 cap. Ask if the owner meant more.
+2. Thighs: the body's thigh narrowed to a stump 1 to 10 cm under the coat hem, which showed as a gap. Rules
+   "thigh neck up" and "thigh top up" move the thigh's full-width ring to z 0.995, above the coat floor (0.973),
+   so the thigh runs straight into the coat. The wide ring is now hidden, so the visible thigh tapers a little
+   more evenly than in v5.
+
+## Session 2026-12-11: Warden v5 candidate, built from the v4 verdict
+
+**Candidate for the owner's eyes: `builds\warden\20261211_144121_v5`** (pak sha 94AD1634A573, 2,468 triangles of
+2,500, 2,144 vertices, 3 draw calls, 131 bones, all build checks PASS). Not promoted, not installed, not approved,
+not seen in-game, nothing committed. Sheets in `<build>\sheet\`: `warden_<view>.png` are stock | installed v2 |
+v5; `review_<view>.png` are stock | v4 as judged | v5 (views front, threeq, back, side, head_front, torso,
+torso_back, neck, neck_side, hips, gun_view, arm); `shade_<view>.png` are the same three in plain grey.
+Posed renders: `work\diag\warden_dec11\v5_pose_*.png`. Next action: the owner's verdict on v5, in their words.
+
+The generator was not touched and the cached body was not regenerated for these changes. Everything is in
+`config\heroes\warden.json` and `scripts\hero_parts.py`.
+
+What v5 does, point by point:
+1. Neck: the body's neck ring and the loop under the jaw were shrunk and moved down to z 2.31 (rules "neck ring
+   down", "jaw corner down", "under chin back", "under chin centre"), the top of the torso was lowered 3 cm
+   ("torso top down", "tunic top front down"), and the collar is now a narrow stand collar (radius about 0.15 to
+   0.20, was a wide low ring) tilted up at the back. About 6 cm of skin neck shows between jaw and collar.
+   Paint rules "neck skin" and "collar shelf" colour the new neck and the shelf under the collar.
+   First attempt left the jaw-corner vertices behind: they made a fin through the collar. Fixed by the two jaw rules.
+2. Shoulder caps: lower (top 2.262, was about 2.30), 5 cm shallower front and back to match stock, bottom rim
+   raised to 2.09 and tucked in to x 0.548 so it meets the outside of the arm. Rules "arm top slimmer / back /
+   front" pull the arm top in under the rim.
+3. Chest to shoulder and upper back: the 4 to 7 cm dip at the front armpit seam and the 8 to 10 cm groove at the
+   back seam in the body are filled (rules "front armpit upper/lower", "back armpit upper/lower", "torso top
+   corner"). Where cap and torso meet there is now a clear step instead of two nearly level surfaces.
+4. Below the belt: painted, not cut. `coat_split` (front, apex at z 1.54, 30 cm wide at the hem) and `coat_vent`
+   (back, from z 1.45) are darker wedges draped on the coat. A real cut was not made: it would show culled back
+   faces and the thighs through the gap. This choice is the owner's to confirm.
+5. Gun: 16 parts of the new kind `prism` on the gun's own bones, measured from the stock gun in a gun frame
+   (recipe `"frames"`): receiver, cover, drum, D-handle with two struts, ribbed bellows, side lever, two plates,
+   four pistons, core, stepped muzzle. 268 triangles (was one 76-triangle shape). The recipe lists
+   `"parts_only": ["gun"]`; the generator section still names the gun so the body cache key did not change.
+6. Small fixes: moustache and nose moved down so neither reaches the brim; arm badge is the stock three navy
+   bands outlined in tan, folded round the sleeve (was two flat chevrons standing 4 cm off the arm at the edges);
+   back strap lifted and moved clear of the cap (it had holes); the two big chest discs and the middle button
+   moved to their stock places.
+
+Parts changed against v4: base, collar, shoulder_cap, nose, moustache, both cross straps, cord, chin_strap,
+button_top_l/r, button_mid_l; added badge + 3 stripes, coat_split, coat_vent, 16 gun parts; removed
+chevron_upper/lower and the generated gun. Helmet, cuffs, pouches, buckle, low buttons, keys, club, handcuffs,
+cage are unchanged.
+
+New in `scripts\hero_parts.py` (all optional, older recipes build as before):
+- Kind `prism`: a bar or cylinder between two points, with a stepped profile (`"sections"`), per-band colours
+  and optional caps; `"frame"` names a local coordinate frame from the recipe's `"frames"` section.
+- `"parts_only": [mesh]`: that mesh is built from parts alone, its generated version is ignored.
+- `strip`: `"width_end"` (a wedge) and `"drape": n` (n strips side by side, each lying on the surface).
+- `mark`: `"outline"` and `"hub"` (own shape), `"columns"` (a band as quads), `"wrap"` (fold round a limb; use it
+  with columns, a fan outline lets the limb show through), `"on_plane"` (lie on another mark).
+- shape `move`: `"scale"` about a point.
+`scripts\compare_sheet.py`: `--view name=dx,dy,dz:cx,cy,cz:size[:cut]` adds cameras; column mode `grey`.
+
+Checks: build checks PASS; a rerun with no change reports 0 changed parts; posed renders (bent joints, T pose,
+arms overhead, arms forward) show no holes or spikes. With the arms straight out the caps stand up like small
+fins, as they did in v4. Not run: `tests\Test-Safety.ps1` (none of its scripts changed), in-game.
+
+Things to know:
+- The game updated to build 27328434. `Make-Hero.ps1` re-fetched stock into `cache\27328434\` and regenerated
+  the Warden body; it is identical to the old one (same vertices, same bones, stock `warden.vmdl` sha1 unchanged).
+  **The installed paks have not been re-checked against this build.**
+- Never edit the recipe's `"generator"` section unless a regeneration is wanted: it is part of the cache key,
+  notes included.
+- A body change far away can re-settle parts that take their place or weights from the nearest body surface
+  (moving one vertex under the chin changed `cord` by millimetres and one cap vertex's weights). Not a bug in
+  the rule; the nearest-surface search breaks ties differently.
+- Patch scripts must keep line endings (open with `newline=""`); a text-mode rewrite turned three files to CRLF
+  once and was undone.
+- Intermediate test builds `builds\warden\20261211_14*_v5a` to `_v5i`, `20261211_145914_v6a` and `work\candidates\warden\*_det` are
+  leftovers of this session, safe to delete.
+- Paint rule "coat scraps" touches nothing and logs a warning each run.
+- `C:\work` (seven stray PNGs from 2026-12-07) is still there for the owner to delete.
+
+## Session 2026-12-07: Warden v4 candidate.
+
+The owner typed "resume" in the older session ("Deadlock RuneScape graphics mod") on 2026-12-07. No other session
+had written since 2026-12-03 22:00 (last commit `e5f16ff`), so that session is the one writer from 2026-12-07 on:
+recipe, `hero_parts.py`, this file. The generator (`lowpoly_hero.py`, `lowpoly_loft.py`) was **not** edited.
+Nothing was promoted, installed or approved. `tests\Test-Safety.ps1`: PASS, 0 failures. Nothing is committed.
+
+**Candidate for the owner's eyes: `builds\warden\20261207_191940_v4`** (pak sha 9BEDDB678B5D, 2,209 triangles of
+2,500, 3 draw calls, all checks PASS). Sheets in `<build>\sheet\`: `warden_<view>.png` are stock | installed v2 |
+v4; `review_<view>.png` are stock | the candidate the owner judged on 2026-12-03 (`20261203_215955_gun`) | v4.
+The owner has **not** seen it yet. Next action: show it, record the verdict in the owner's words.
+
+What v4 does about the owner's five open changes (all in `config\heroes\warden.json`, section "shape" and the
+part `shoulder_cap`):
+1. Back of the knees: the cause was one trouser ring whose two back vertices sat 12 cm too far forward (the
+   generator found no surface there). Rule "back of knee" puts them on the stock outline. Seen fixed in
+   `warden_gun.png`.
+2. Front chest seam: it was a slot 28 cm deep and 1 cm high under the tunic edge, lit as a hard dark line. Rules
+   "chest seam front" / "chest seam side" fill it to a 2 cm step. The belly shape above it is unchanged.
+3. Back seam: one ring dipped 4.4 cm; rule "back seam" leaves 1 cm.
+4. Shoulders: new part `shoulder_cap` (kind `rings`, mirrored), five rings laid on the stock outline: slope from
+   the collar to a tip at 0.598 m (stock 0.573, the old body 0.554), then back in to a sharp lower rim at 0.572
+   that overhangs the sleeve. Two rules ("under shoulder cap", "web behind shoulder") lower the body vertices
+   that would poke through it. It takes its weights from the body under it ("follow").
+5. Symmetry: rule "left = right" (kind `mirror`) keeps the half at +X and rebuilds the other half as its mirror
+   image, colours, lighting and bone weights included. Arms, legs and torso are now exact mirror images.
+
+Parts changed against the judged candidate, and why (anything else would be a bug):
+- `base`, `shoulder_cap`: intended.
+- `chevron_upper`, `chevron_lower`: two fixes, see below.
+- `buckle`, `button_low_l`, `button_low_r`, `button_top_r`, `chin_strap`, `cord`, `cross_strap_front`,
+  `cross_strap_back`: they lie on the body and follow its surface; in the review sheets they look the same.
+  `button_low_l` was nudged (z 1.85 -> 1.862, lift 0.013 -> 0.022) because it sat on the old seam edge and
+  ended up under the strap.
+- Unchanged byte for byte: helmet, helmet badge and button, nose, moustache, collar, cuffs, pouches, keys, club,
+  handcuffs, cage, gun, `button_top_l`, `button_mid_l`, `buckle_inner`.
+
+New in `scripts\hero_parts.py`:
+- Recipe section `"shape"`, applied to the base before `"paint"`. Kinds: `move` (vertices in a box: `"by"` and/or
+  `"set"`, `"mirror": true` for both sides) and `mirror`. Moved vertices and their neighbours get fresh smooth
+  lighting normals, computed the way the generator does. Write shape boxes for the +X side with `"mirror": true`
+  and keep the `mirror` rule last.
+- Part kind `rings`: level eight-sided rings that need not share a centre (`"x": [from, to]`, `"y": [from, to]`,
+  `"z"`), flat underside, low lid.
+- **Bug fixed**: `mirrored()` only swapped bone names that end in `_L`/`_R`, so a mirrored part that follows
+  the body kept names like `arm_upper_L_TWIST1`. In the judged candidate the right-arm chevrons were half
+  skinned to the left arm (14 vertex weights) and would have drifted when the arms moved apart. Now
+  `swap_side()` swaps the side token anywhere in the name; checked in the compiled model: right arm uses only
+  `_R` bones.
+- Mark option `"steady": true` (used by the chevrons only): a mark whose nearest spot on the body is an edge
+  took the normal of whichever face the search met first, so it could turn when an unrelated part of the body
+  changed. With `steady` it uses the direction to its guide point. It is opt-in because turning it on for all
+  marks moved three buttons and the helmet badge, which the owner had liked as they were.
+
+Checked on v4: comparison sheets (all views), grey shade renders front/back/side, and the compiled model posed
+(bent joints, T pose, arms over the head, arms forward): no holes, spikes or parts left behind. In a T pose and
+with arms up the caps bunch up into a small pad at the shoulder; they do not stand up like boards.
+Not checked: in-game. Known and left alone: a few navy slivers of the body at the front of the armpit under the
+cap rim (they were there before); the back cross strap still stops at the shoulder blade; paint rules
+"coat scraps" and "neck scraps" now touch nothing and log a WARNING each run (their scraps were on the half that
+is now mirrored; remove the rules if the mirror stays).
+
+Mistake to know about: a Blender render script was given a relative output path and Blender resolved it against
+the drive root, so seven PNGs were written to `C:\work\diag\warden_dec07\` (outside the project, against hard
+rule 1). They were copied to `work\diag\warden_dec07\`; the removal of `C:\work` was blocked by the app and is
+left to the owner. Always give Blender absolute output paths.
+
+Still open from before, untouched: rehost warning "body group choices left with no mesh: on"; audit helper files
+(`scripts\model_audit.py`, `scripts\tests\test_model_audit.py`) unreviewed and untracked; benchmark measurement;
+After-Update script and RUNBOOK; laptop setup.
 
 ## Sessions 2026-12-01 and 2026-12-03: overhaul in progress. Read this section first.
 

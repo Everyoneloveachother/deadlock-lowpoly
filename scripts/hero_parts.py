@@ -6,9 +6,11 @@
 <base.blend> is what `lowpoly_hero.py --save-base` wrote: stock meshes, armature and the generated plain
 meshes `lp_<stock mesh>`. This script never regenerates them. It
 
-  1. applies the recipe's "paint" rules to the base (recolour the faces inside a box),
+  1. applies the recipe's "shape" rules to the base (move the vertices inside a box; change which bones they
+     move with; make the right half the mirror image of the left), then its "paint" rules (recolour the faces
+     inside a box),
   2. builds every part of the recipe as its own piece of geometry with its own colours, lighting normals and
-     skin weights (kinds: lathe, box, strip, mark, blend),
+     skin weights (kinds: lathe, rings, box, prism, obb, strip, band, mark, blend),
   3. joins base + parts per stock mesh without welding or re-deriving anything, so a part cannot move another,
   4. exports through the calibrated functions of lowpoly_hero.py (same scale, bone axes, colours, normals),
   5. writes parts_report.json: triangles and a content hash per part, and against --prev which parts changed.
@@ -21,12 +23,14 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 
 import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -90,17 +94,19 @@ def corner_normals(V, T, groups):
     return N
 
 
+_SIDE = re.compile(r"_(L|R)(?=_|$)")
+
+
+def swap_side(name):
+    """Bone of the other body side: clavicle_L -> clavicle_R, arm_upper_L_TWIST1 -> arm_upper_R_TWIST1."""
+    return _SIDE.sub(lambda m: "_R" if m.group(1) == "L" else "_L", name)
+
+
 def mirrored(piece):
-    def swap(name):
-        if name.endswith("_L"):
-            return name[:-2] + "_R"
-        if name.endswith("_R"):
-            return name[:-2] + "_L"
-        return name
     flip = np.array([-1.0, 1.0, 1.0])
     order = [0, 2, 1]
     return Piece(piece.name, piece.V * flip, piece.T[:, order], piece.C[:, order], piece.N[:, order] * flip,
-                 [{swap(k): w for k, w in d.items()} for d in piece.W])
+                 [{swap_side(k): w for k, w in d.items()} for d in piece.W])
 
 
 def joined(name, pieces):
@@ -186,6 +192,19 @@ class Ctx:
             return self.bone_head(spec["bone"]) + np.array(spec.get("offset", (0.0, 0.0, 0.0)), dtype=float)
         return np.array(spec, dtype=float)
 
+    def frame(self, name):
+        """(origin, axes) of a named frame of the recipe's "frames": a thing that sits at an angle (a gun) is
+        described in its own length/width/depth directions. Without a name: the model's own axes."""
+        if not name:
+            return np.zeros(3), np.eye(3)
+        f = self.recipe.get("frames", {}).get(name)
+        if f is None:
+            raise SystemExit("PARTS FAIL: frame %r is not in the recipe's \"frames\"" % name)
+        a0 = unit(np.array(f["along"], dtype=float))
+        a1 = np.array(f["side"], dtype=float)
+        a1 = unit(a1 - a0 * np.dot(a1, a0))
+        return np.array(f["origin"], dtype=float), np.stack([a0, a1, np.cross(a0, a1)])
+
     def target(self, spec, mesh):
         """Surface a strip or mark lies on: "base", "part:<name>" or "stock:<object>[+<object>]"."""
         if spec == "base":
@@ -200,20 +219,70 @@ class Ctx:
         raise SystemExit("PARTS FAIL: unknown surface %r" % spec)
 
     def weights(self, spec, mesh, P, piece=None, tri=None):
-        """Rigid on one bone ("head"), or "follow": the weights of the nearest vertex of the surface it lies on."""
+        """Rigid on one bone ("head"); "follow": moves with the spot of the surface it lies on (the weights of
+        that triangle's corners, blended, so neighbouring vertices of a part never jump from one bone to
+        another); "stock:<object>[+<object>]": the same, taken from the stock model's own skin, for a part
+        that stands off the body (a shoulder cap) and should move the way stock's does."""
+        if spec.startswith("stock:"):
+            bvh, sV, sT, sW = stock_skin(tuple(spec[6:].split("+")))
+            out = surface_weights(bvh, sV, sT, sW, P)
+            if any(not d for d in out):                  # stock has only cloth there: move with the body
+                back = self.weights("follow", mesh, P)
+                out = [d or b for d, b in zip(out, back)]
+            return out
         if spec != "follow":
             if self.arm.data.bones.get(spec) is None:
                 raise SystemExit("PARTS FAIL: bone %r is not in the skeleton" % spec)
             return [{spec: 1.0} for _ in P]
         src = piece if piece is not None else self.base[mesh]
-        bvh = src.bvh()
-        out = []
-        for p in P:
-            loc, _n, idx, _d = bvh.find_nearest(Vector(p))
-            vs = src.T[idx]
-            k = int(np.argmin(np.linalg.norm(src.V[vs] - np.array(loc[:]), axis=1)))
-            out.append(dict(src.W[int(vs[k])]))
-        return out
+        return surface_weights(src.bvh(), src.V, src.T, src.W, P)
+
+
+def surface_weights(bvh, V, T, W, P):
+    """Bone weights at the nearest spot of a skinned surface for every point of P: the three corner weights
+    blended by where the spot lies in its triangle, four strongest bones kept."""
+    out = []
+    for p in P:
+        loc, _n, idx, _d = bvh.find_nearest(Vector(p))
+        vs = [int(v) for v in T[idx]]
+        bary = poly_3d_calc([Vector(V[v]) for v in vs], loc)
+        acc = {}
+        for v, b in zip(vs, bary):
+            total = sum(W[v].values())
+            if total > 0.0:
+                for bone, w in W[v].items():
+                    acc[bone] = acc.get(bone, 0.0) + b * w / total
+        top = sorted(acc.items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+        total = sum(w for _b, w in top)
+        out.append({b: w / total for b, w in top if w / total >= 0.01} if total > 0.0 else {})
+    return out
+
+
+_STOCK_SKIN = {}
+
+
+def stock_skin(names):
+    """(bvh, vertices, triangles, weights) of stock meshes. Cloth bones ("$cloth...") are left out: nothing
+    simulates them in our model."""
+    if names not in _STOCK_SKIN:
+        V, T, W, off = [], [], [], 0
+        for n in names:
+            ob = bpy.data.objects.get(n)
+            if ob is None or ob.type != "MESH":
+                raise SystemExit("PARTS FAIL: stock object %r is not in the base file" % n)
+            mw = ob.matrix_world
+            gn = [g.name for g in ob.vertex_groups]
+            for v in ob.data.vertices:
+                V.append((mw @ v.co)[:])
+                W.append({gn[g.group]: g.weight for g in v.groups if g.weight > 0.0 and not gn[g.group].startswith("$")})
+            for p in ob.data.polygons:
+                vs = list(p.vertices)
+                for i in range(1, len(vs) - 1):
+                    T.append((vs[0] + off, vs[i] + off, vs[i + 1] + off))
+            off += len(ob.data.vertices)
+        V = np.array(V)
+        _STOCK_SKIN[names] = (BVHTree.FromPolygons([Vector(v) for v in V], T, all_triangles=True), V, T, W)
+    return _STOCK_SKIN[names]
 
 
 def part_lathe(ctx, spec, mesh):
@@ -324,6 +393,67 @@ def part_lathe(ctx, spec, mesh):
     return Piece(spec["name"], V, T, np.array(C), corner_normals(V, T, G), ctx.weights(spec["bone"], mesh, V))
 
 
+def part_rings(ctx, spec, mesh):
+    """A shape stacked from level rings that need not share a centre: shoulder caps, pads, pouches with a slant.
+    Each ring is the eight-sided outline of the box "x": [from, to], "y": [from, to] at height "z"; "boxy"
+    (0 round .. 1 square) pushes its corners out. Rings go bottom to top; the band above a ring takes that
+    ring's colour. The underside is flat, the top closes to a low lid ("lid": extra height at its middle)."""
+    sides = 8
+    rings = spec["rings"]
+    boxy = spec.get("boxy", 0.25)
+    V = []
+    for ring in rings:
+        (x0, x1), (y0, y1) = ring["x"], ring["y"]
+        cx, cy, rx, ry = 0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * abs(x1 - x0), 0.5 * abs(y1 - y0)
+        b = ring.get("boxy", boxy)
+        for k in range(sides):                       # k = 0 points to +X, then round through the front (-Y)
+            a = 2.0 * math.pi * k / sides
+            c, s = math.cos(a), math.sin(a)
+            if k % 2:                                # a corner: between the ellipse and the box's own corner
+                f = (1.0 - b) + b * math.sqrt(2.0)
+                c, s = c * f, s * f
+            V.append((cx + rx * c, cy - ry * s, ring["z"]))
+    T, C, G = [], [], []
+    group = 0
+    for i in range(len(rings) - 1):
+        col = ctx.color(rings[i]["color"])
+        if rings[i].get("hard") and i > 0:
+            group += 1
+        for k in range(sides):
+            a, b2 = i * sides + k, i * sides + (k + 1) % sides
+            c2, d = a + sides, b2 + sides
+            T += [(a, b2, d), (a, d, c2)]
+            C += [np.tile(col, (3, 1))] * 2
+            G += [group, group]
+    last = len(rings) - 1
+    top = len(V)
+    V.append((float(np.mean([v[0] for v in V[last * sides:]])), float(np.mean([v[1] for v in V[last * sides:top]])),
+              rings[last]["z"] + spec.get("lid", 0.0)))
+    col = ctx.color(rings[last].get("color", rings[last - 1]["color"]))
+    if rings[last].get("hard"):
+        group += 1
+    for k in range(sides):
+        a, b2 = last * sides + k, last * sides + (k + 1) % sides
+        T.append((a, b2, top)), C.append(np.tile(col, (3, 1))), G.append(group)
+    bot = len(V)
+    V.append((float(np.mean([v[0] for v in V[:sides]])), float(np.mean([v[1] for v in V[:sides]])), rings[0]["z"]))
+    col = ctx.color(spec.get("bottom_color", rings[0]["color"]))
+    for k in range(sides):
+        T.append(((k + 1) % sides, k, bot)), C.append(np.tile(col, (3, 1))), G.append(-1)
+    V = np.array(V)
+    T = np.array(T)
+    cen = V[:top].mean(axis=0)                      # outward winding whichever way the rings were listed
+    fn = face_normals(V, T)
+    out = sum(float(np.dot(fn[t], V[T[t]].mean(axis=0) - cen)) for t in range(len(T)))
+    if out < 0:
+        T = T[:, [0, 2, 1]]
+    if ctx.probe:
+        for i, ring in enumerate(rings):
+            log("  %s ring %d z %.3f  x %.3f..%.3f  y %.3f..%.3f" % (spec["name"], i, ring["z"], *ring["x"], *ring["y"]))
+    return Piece(spec["name"], V, T, np.array(C), corner_normals(V, T, G),
+                 ctx.weights(spec.get("bone", "follow"), mesh, V))
+
+
 def rot_matrix(deg):
     rx, ry, rz = (math.radians(a) for a in deg)
     cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
@@ -354,6 +484,67 @@ def part_box(ctx, spec, mesh):
     T = np.array(T)
     return Piece(spec["name"], V, T, np.array(C), corner_normals(V, T, [-1] * len(T)),
                  ctx.weights(spec["bone"], mesh, V))
+
+
+def part_prism(ctx, spec, mesh):
+    """A straight bar or cylinder between two points: gun barrels, rods, plates, grips. "sides": 4 is a bar
+    with the cross-section "size": [width, depth]; more sides is a cylinder with "r" (or "size" for an oval).
+    "up" says where the width's direction points. "sections": [[t, scale], ...] steps the cross-section along
+    its length (t from 0 at "from" to 1 at "to"; two entries at one t make a shoulder); "colors" gives one
+    colour per band between sections. With "frame" all points and directions are in that frame of the recipe."""
+    org, axes = ctx.frame(spec.get("frame"))
+    a = org + np.array(spec["from"], dtype=float) @ axes
+    b = org + np.array(spec["to"], dtype=float) @ axes
+    length = float(np.linalg.norm(b - a))
+    if length < 1e-6:
+        raise SystemExit("PARTS FAIL: %s has no length" % spec["name"])
+    ax = (b - a) / length
+    hint = np.array(spec["up"], dtype=float) @ axes if "up" in spec else (
+        axes[2] if abs(np.dot(ax, axes[2])) < 0.9 else axes[1])
+    u = unit(hint - ax * np.dot(hint, ax))
+    v = np.cross(ax, u)
+    sides = int(spec.get("sides", 4))
+    if "size" in spec:
+        ru, rv = 0.5 * spec["size"][0], 0.5 * spec["size"][1]
+    else:
+        ru = rv = float(spec["r"])
+    sections = spec.get("sections", [[0.0, 1.0], [1.0, 1.0]])
+    turn = math.radians(spec.get("turn", 0.0))
+    V = []
+    for t, s in sections:
+        c = a + ax * (length * t)
+        for k in range(sides):
+            if sides == 4:                           # a bar: corners, so "size" is its true width and depth
+                cu, cv = ((1, 1), (-1, 1), (-1, -1), (1, -1))[k]
+            else:
+                ang = turn + 2.0 * math.pi * k / sides
+                cu, cv = math.cos(ang), math.sin(ang)
+            V.append(c + s * (cu * ru * u + cv * rv * v))
+    bands = len(sections) - 1
+    cols = spec.get("colors") or [spec["color"]] * bands
+    T, C, G = [], [], []
+    for i in range(bands):
+        col = np.tile(ctx.color(cols[i % len(cols)]), (3, 1))
+        for k in range(sides):
+            p, q = i * sides + k, i * sides + (k + 1) % sides
+            T += [(p, q, q + sides), (p, q + sides, p + sides)]
+            C += [col, col]
+            G += [-1, -1] if sides == 4 or spec.get("flat") else [i, i]
+    caps = spec.get("caps", [True, True])
+    for end, on in ((0, caps[0]), (bands, caps[1])):
+        if not on:
+            continue
+        col = np.tile(ctx.color(spec.get("cap_color", cols[min(end, bands - 1) % len(cols)])), (3, 1))
+        for k in range(1, sides - 1):                # the rings run anticlockwise seen from the "to" end
+            tri = (end * sides, end * sides + k, end * sides + k + 1)
+            T.append(tri if end else (tri[0], tri[2], tri[1])), C.append(col), G.append(-1)
+    V = np.array(V)
+    T = np.array(T)
+    if ctx.probe:
+        log("  %s prism: %.3f long, %d sides, from %s to %s" % (spec["name"], length, sides, np.round(a, 3).tolist(),
+                                                              np.round(b, 3).tolist()))
+    return Piece(spec["name"], V, T, np.array(C), corner_normals(V, T, G),
+                 ctx.weights(spec.get("bone", "follow"), mesh, V))
 
 
 def stock_group_points(names, bones, min_weight=0.5):
@@ -521,6 +712,7 @@ def part_strip(ctx, spec, mesh):
         dense += [a + (b - a) * (i / n) for i in range(1, n)]
     lift = spec.get("lift", 0.006)
     half = 0.5 * spec["width"]
+    half_end = 0.5 * spec.get("width_end", spec["width"])   # a wedge: the band's width at its last point
     locs, nors = [], []
     for p in dense:
         loc, n, _i, _d = bvh.find_nearest(Vector(p))
@@ -539,6 +731,8 @@ def part_strip(ctx, spec, mesh):
         nors = nn
     count = len(locs)
     closed = bool(spec.get("closed"))
+    across = max(1, int(spec.get("drape", 1)))      # a wide band: this many strips side by side, each lying
+    row = across + 1                                 # on the surface, so its edges do not stand off a curve
     V, N1 = [], []
     for i in range(count):
         if closed:
@@ -546,19 +740,30 @@ def part_strip(ctx, spec, mesh):
         else:
             tan = locs[min(i + 1, count - 1)] - locs[max(i - 1, 0)]
         side = unit(np.cross(nors[i], unit(tan)))
-        c = locs[i] + nors[i] * lift
-        V += [c - side * half, c + side * half]
-        N1 += [nors[i], nors[i]]
+        h = half + (half_end - half) * (i / max(count - 1, 1))
+        for j in range(row):
+            off = side * (h * (2.0 * j / across - 1.0))
+            if across == 1:
+                V.append(locs[i] + off + nors[i] * lift)
+                N1.append(nors[i])
+            else:
+                loc, n, _i, _d = bvh.find_nearest(Vector(locs[i] + off + nors[i] * 0.03))
+                n = unit(np.array(n[:]))
+                if np.dot(n, nors[i]) < 0:
+                    n = -n
+                V.append(np.array(loc[:]) + n * lift)
+                N1.append(n)
     T, C, N = [], [], []
     col = np.tile(ctx.color(spec["color"]), (3, 1))
     segs = count if closed else count - 1
     for i in range(segs):
-        a, b = 2 * i, 2 * i + 1
-        c, d = 2 * ((i + 1) % count), 2 * ((i + 1) % count) + 1
-        for tri in ((a, c, d), (a, d, b)):
-            T.append(tri)
-            C.append(col)
-            N.append([N1[j] for j in tri])
+        for j in range(across):
+            a, b = row * i + j, row * i + j + 1
+            c, d = row * ((i + 1) % count) + j, row * ((i + 1) % count) + j + 1
+            for tri in ((a, c, d), (a, d, b)):
+                T.append(tri)
+                C.append(col)
+                N.append([N1[k] for k in tri])
     V = np.array(V)
     T = np.array(T)
     # make sure the band faces away from the surface it lies on
@@ -628,15 +833,35 @@ SHAPES = {
     "shield": [(-0.5, 0.5), (0.5, 0.5), (0.5, -0.1), (0.0, -0.5), (-0.5, -0.1)],
     "chevron": [(-0.5, 0.5), (0.0, 0.15), (0.5, 0.5), (0.5, 0.05), (0.0, -0.5), (-0.5, 0.05)],
     "octagon": [(-0.2, 0.5), (0.2, 0.5), (0.5, 0.2), (0.5, -0.2), (0.2, -0.5), (-0.2, -0.5), (-0.5, -0.2), (-0.5, 0.2)],
+    # one stripe of a rank badge: a thin V. Its height is the drop from the arm tips to the point.
+    "vstripe": [(-0.5, 0.5), (0.0, -0.22), (0.5, 0.5), (0.5, 0.22), (0.0, -0.5), (-0.5, 0.22)],
 }
+HUBS = {"vstripe": (0.0, -0.36)}                    # where a shape's triangles meet, if not at its middle
 
 
 def part_mark(ctx, spec, mesh):
-    """A small flat shape floating just off a surface: badges, buttons, buckles, stripes."""
+    """A small flat shape floating just off a surface: badges, buttons, buckles, stripes. "wrap" folds a wide
+    one round a limb (give it "columns", not an outline); "on_plane" lays it on another mark."""
     bvh, piece = ctx.target(spec.get("onto", "base"), mesh)
     p = ctx.point(spec["at"])
     loc, n, _i, _d = bvh.find_nearest(Vector(p))
     loc, n = np.array(loc[:]), unit(np.array(n[:]))
+    if spec.get("on_plane"):
+        # on the flat face of another mark (stripes on a badge): straight down onto its plane, also where the
+        # guide point is past its outline; the nearest spot would be its edge and stripes would pile up there
+        flat = ctx.built.get(spec["on_plane"])
+        if flat is None:
+            raise SystemExit("PARTS FAIL: %r must come after the part it lies on in the recipe" % spec["on_plane"])
+        n = unit(flat.N[0][0])
+        if np.dot(p - flat.V[0], n) < 0:
+            n = -n
+        loc = p - n * np.dot(p - flat.V[0], n)
+        piece = flat
+    away = p - loc
+    if spec.get("steady") and np.linalg.norm(away) > 1e-5 and np.dot(away, n) > 0:
+        # where the nearest spot is an edge or a corner, the face normal is whichever face the search met first
+        # and can change when an unrelated part of the base changes; the direction to the guide point cannot
+        n = unit(away)
     if "normal" in spec:
         n = unit(np.array(spec["normal"], dtype=float))
     up = np.array((0.0, 0.0, 1.0))
@@ -645,14 +870,30 @@ def part_mark(ctx, spec, mesh):
     a = math.radians(spec.get("rot", 0.0))
     up, right = math.cos(a) * up + math.sin(a) * right, math.cos(a) * right - math.sin(a) * up
     w, h = spec["size"]
-    outline = SHAPES[spec.get("shape", "diamond")]
+    outline = spec.get("outline") or SHAPES[spec.get("shape", "diamond")]   # "outline": [[x, y], ...] in -0.5..0.5
+    hub = spec.get("hub") or (HUBS.get(spec.get("shape"), (0.0, 0.0)) if not spec.get("outline") else (0.0, 0.0))
     c = loc + n * spec.get("lift", 0.006)
-    V = [c] + [c + right * (x * w) + up * (y * h) for x, y in outline]
+    V = [c + right * (hub[0] * w) + up * (hub[1] * h)] + [c + right * (x * w) + up * (y * h) for x, y in outline]
     T = []
     for i in range(len(outline)):
         tri = (0, 1 + i, 1 + (i + 1) % len(outline))
         T.append(tri)
+    if spec.get("columns"):
+        # a band given as columns [x, top, bottom] in -0.5..0.5, left to right: quads between neighbours. Unlike
+        # the fan of an outline, no triangle spans the whole width, so the band can fold round a limb ("wrap")
+        V, T = [], []
+        for x, top, bottom in spec["columns"]:
+            V += [c + right * (x * w) + up * (top * h), c + right * (x * w) + up * (bottom * h)]
+        for i in range(len(spec["columns"]) - 1):
+            T += [(2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2)]
     V = np.array(V)
+    if spec.get("wrap"):
+        # a wide mark on a round limb: drop every corner straight onto the surface, so the mark folds round it
+        # instead of standing off at its edges. It keeps the lighting of a flat plate.
+        for i in range(len(V)):
+            hit = bvh.ray_cast(Vector(V[i] + n * 0.15), Vector(-n), 0.5)[0]
+            if hit is not None:
+                V[i] = np.array(hit[:]) + n * spec.get("lift", 0.006)
     T = np.array(T)
     fn = face_normals(V, T)
     for t in range(len(T)):
@@ -699,8 +940,298 @@ def part_blend(ctx, spec, mesh):
     return Piece(spec["name"], V, T, C, N, W)
 
 
-KINDS = {"lathe": part_lathe, "box": part_box, "obb": part_obb, "strip": part_strip, "band": part_band,
-         "mark": part_mark, "blend": part_blend}
+KINDS = {"lathe": part_lathe, "rings": part_rings, "box": part_box, "prism": part_prism, "obb": part_obb,
+         "strip": part_strip, "band": part_band, "mark": part_mark, "blend": part_blend}
+
+
+# ----------------------------------------------------------------------------- shape rules on the base
+def _weld_groups(V):
+    """Vertices at one position (the generator leaves a few doubled) count as one for lighting."""
+    key, group = {}, np.zeros(len(V), dtype=np.int64)
+    for i, v in enumerate(V):
+        group[i] = key.setdefault(tuple(np.round(v, 4)), i)
+    return group
+
+
+def _relight(piece, touched):
+    """Fresh smooth lighting normals for the given vertices: area-weighted over every face at that position,
+    which is how the generator lights the body (one normal per vertex, no hard edges)."""
+    if not touched:
+        return
+    group = _weld_groups(piece.V)
+    raw = np.cross(piece.V[piece.T[:, 1]] - piece.V[piece.T[:, 0]], piece.V[piece.T[:, 2]] - piece.V[piece.T[:, 0]])
+    acc = np.zeros_like(piece.V)
+    for k in range(3):
+        np.add.at(acc, group[piece.T[:, k]], raw)
+    want = np.zeros(len(piece.V), dtype=bool)
+    want[list(touched)] = True
+    want = want[group] | want
+    for t in range(len(piece.T)):
+        for k in range(3):
+            v = int(piece.T[t, k])
+            if want[v] or want[group[v]]:
+                piece.N[t, k] = unit(acc[group[v]])
+
+
+def shape_move(ctx, piece, rule):
+    """Move the base vertices inside a box: "scale": [sx, sy, sz] about the point "about", "by": [dx, dy, dz]
+    and/or "set": {"x"|"y"|"z": value}. With "mirror" the box and the movement also apply mirrored to the
+    other body side."""
+    lo, hi = np.array(rule["box"][0], dtype=float), np.array(rule["box"][1], dtype=float)
+    moved = set()
+    for sign in ((1.0, -1.0) if rule.get("mirror") else (1.0,)):
+        flip = np.array([sign, 1.0, 1.0])
+        P = piece.V * flip
+        m = np.all((P >= lo) & (P <= hi), axis=1)
+        if "scale" in rule:                          # shrink or stretch about a point: [sx, sy, sz]
+            about = np.array(rule.get("about", P[m].mean(axis=0) if m.any() else (0, 0, 0)), dtype=float)
+            P[m] = about + (P[m] - about) * np.array(rule["scale"], dtype=float)
+        if "by" in rule:
+            P[m] += np.array(rule["by"], dtype=float)
+        for axis, value in rule.get("set", {}).items():
+            P[m, "xyz".index(axis)] = value
+        piece.V[m] = P[m] * flip
+        moved |= set(int(i) for i in np.nonzero(m)[0])
+    group = _weld_groups(piece.V)
+    near = set(moved)
+    for t in piece.T:                                # their neighbours' lighting changes too
+        if any(int(v) in moved for v in t):
+            near |= set(int(v) for v in t)
+    if near:
+        near |= set(int(i) for i in np.nonzero(np.isin(group, group[sorted(near)]))[0])
+    _relight(piece, near)
+    return len(moved)
+
+
+def shape_mirror(ctx, piece, rule):
+    """Make the body exactly left/right symmetric: the half at +X (the hero's left) is kept and the other half
+    becomes its mirror image, with mirrored colours, lighting and bone weights. Faces that cross the middle
+    stay, with their far corners moved onto the mirror image of the nearest kept vertex."""
+    eps = rule.get("eps", 1e-4)
+    tol = rule.get("tol", 0.04)
+    V, T = piece.V.copy(), piece.T
+    side = np.where(V[:, 0] > eps, 1, np.where(V[:, 0] < -eps, -1, 0))
+    ts = side[T]
+    kept = np.all(ts >= 0, axis=1) & np.any(ts > 0, axis=1)
+    flat = np.all(ts == 0, axis=1)
+    cross = np.any(ts > 0, axis=1) & np.any(ts < 0, axis=1)
+    vn = {}                                          # the base has one lighting normal per vertex
+    for t in list(np.nonzero(kept | cross)[0]) + list(range(len(T))):
+        for k in range(3):
+            vn.setdefault(int(T[t, k]), piece.N[t, k])
+    W = [dict(d) for d in piece.W]
+    flipv = np.array([-1.0, 1.0, 1.0])
+    mirror_of = {}
+    newV, newW = [v for v in V], W
+
+    def twin(v):
+        """Index of the mirror image of kept vertex v (made on first use)."""
+        if v in mirror_of:
+            return mirror_of[v]
+        sw = {swap_side(b): w for b, w in W[v].items()}
+        if side[v] == 0:
+            diff = sum(abs(W[v].get(b, 0.0) - sw.get(b, 0.0)) for b in set(W[v]) | set(sw))
+            if diff <= 0.5:                          # a vertex of the middle line: one vertex for both halves
+                newV[v] = np.array((0.0, V[v][1], V[v][2]))
+                newW[v] = {b: 0.5 * (W[v].get(b, 0.0) + sw.get(b, 0.0)) for b in set(W[v]) | set(sw)}
+                mirror_of[v] = v
+                return v
+        mirror_of[v] = len(newV)
+        newV.append(V[v] * flipv)
+        newW.append(sw)
+        return mirror_of[v]
+
+    pos = np.nonzero(side >= 0)[0]
+    outT, outC, outN = [], [], []
+    for t in np.nonzero(kept | flat)[0]:
+        outT.append(tuple(int(v) for v in T[t])), outC.append(piece.C[t]), outN.append(piece.N[t].copy())
+    for t in np.nonzero(kept)[0]:
+        a, b, c = (twin(int(v)) for v in T[t])
+        outT.append((a, c, b)), outC.append(piece.C[t][[0, 2, 1]]), outN.append(piece.N[t][[0, 2, 1]] * flipv)
+    worst = 0.0
+    for t in np.nonzero(cross)[0]:
+        tri, nor = [], []
+        for k in range(3):
+            v = int(T[t, k])
+            if side[v] >= 0:
+                tri.append(v), nor.append(piece.N[t, k])
+                continue
+            d = np.linalg.norm(V[pos] - V[v] * flipv, axis=1)
+            j = int(pos[int(np.argmin(d))])
+            if float(d.min()) > tol:
+                raise SystemExit("PARTS FAIL: mirror finds no left-side partner within %.3f for the vertex at %s" % (
+                    tol, np.round(V[v], 3).tolist()))
+            worst = max(worst, float(d.min()))
+            tri.append(twin(j)), nor.append(vn[j] * flipv)
+        if len(set(tri)) == 3:
+            outT.append(tuple(tri)), outC.append(piece.C[t]), outN.append(np.array(nor))
+    outT, outN = np.array(outT, dtype=np.int64), np.array(outN)
+    newV = np.array(newV)
+    mid = np.array([i for i, j in mirror_of.items() if i == j], dtype=np.int64)
+    if len(mid):                                     # lighting on the middle line must not lean to one side
+        onmid = np.isin(outT, mid)
+        outN[onmid] = unit(outN[onmid] * np.array([0.0, 1.0, 1.0]))
+    used = np.unique(outT)
+    remap = np.full(len(newV), -1, dtype=np.int64)
+    remap[used] = np.arange(len(used))
+    before = len(piece.T)
+    piece.V, piece.T = newV[used], remap[outT]
+    piece.C, piece.N = np.array(outC), outN
+    piece.W = [newW[int(i)] for i in used]
+    log("shape %-22s kept %d faces, mirrored them, %d cross the middle (partner within %.4f); %d -> %d triangles" % (
+        rule.get("name", "mirror"), int(kept.sum()), int(cross.sum()), worst, before, len(piece.T)))
+    return len(piece.V)
+
+
+def shape_skin(ctx, piece, rule):
+    """Change which bones the base vertices inside a box move with. "set": {bone: weight} replaces their
+    weights; "blend": {bone: share} gives those bones that share and scales what was there down to the rest
+    (a coat with no cloth simulation has to be told how far it follows each thigh). Bones are named for the
+    hero's left (+X); with "mirror" the mirrored box gets the other side's bones.
+    "smooth": n evens the weights out instead: n times over, each vertex in the box takes the average of its
+    own weights and its neighbours' ("keep", default 0.5, is its own share); vertices wholly on a bone listed
+    in "rigid" stay as they are (a head with its face marks, a backpack). The generator copies weights from
+    the nearest stock surface, which may be a belt or a strap skinned to one bone; neighbouring vertices then
+    sit on different bones and the surface folds into panels as soon as the spine or a shoulder moves.
+    With "merge": d, vertices within d of each other in the box get one shared set of weights (the stitch
+    between head and collar is a cluster of slivers; skinned apart they crumple when the head turns).
+    "column": [[height, {bone: weight}], ...] makes a trunk bend like one tube: the share of each vertex's
+    weights that lies on the bones named in the column is handed out again by the vertex's height, interpolated
+    between the listed heights. Its share on other bones (arms, legs) stays. Measure the heights and weights
+    from the stock model's own averages per height, not from the joint positions."""
+    lo, hi = np.array(rule["box"][0], dtype=float), np.array(rule["box"][1], dtype=float)
+    if "smooth" in rule:
+        return _smooth_skin(piece, rule, lo, hi)
+    if "column" in rule:
+        return _column_skin(ctx, piece, rule, lo, hi)
+    for group in (rule.get("set", {}), rule.get("blend", {})):
+        for bone in group:
+            if ctx.arm.data.bones.get(bone) is None:
+                raise SystemExit("PARTS FAIL: bone %r is not in the skeleton" % bone)
+    share = sum(rule.get("blend", {}).values())
+    if share > 1.0 + 1e-9:
+        raise SystemExit("PARTS FAIL: skin rule %r blends in more than everything" % rule.get("name", "?"))
+    n = 0
+    for sign in ((1.0, -1.0) if rule.get("mirror") else (1.0,)):
+        P = piece.V * np.array([sign, 1.0, 1.0])
+        name = (lambda b: b) if sign > 0 else swap_side
+        for i in np.nonzero(np.all((P >= lo) & (P <= hi), axis=1))[0]:
+            if "set" in rule:
+                total = sum(rule["set"].values())
+                piece.W[int(i)] = {name(b): w / total for b, w in rule["set"].items()}
+            if share > 0.0:
+                old = piece.W[int(i)]
+                total = sum(old.values())
+                new = {b: w / total * (1.0 - share) for b, w in old.items()}
+                for b, w in rule["blend"].items():
+                    new[name(b)] = new.get(name(b), 0.0) + w
+                piece.W[int(i)] = {b: w for b, w in new.items() if w > 1e-6}
+            n += 1
+    return n
+
+
+def _column_skin(ctx, piece, rule, lo, hi):
+    stops = sorted((float(z), {b: float(w) for b, w in ws.items()}) for z, ws in rule["column"])
+    bones = sorted(set(b for _, ws in stops for b in ws))
+    for b in bones:
+        if ctx.arm.data.bones.get(b) is None:
+            raise SystemExit("PARTS FAIL: bone %r is not in the skeleton" % b)
+    rigid = set(rule.get("rigid", []))
+    zs = np.array([z for z, _ in stops])
+    table = np.array([[ws.get(b, 0.0) / sum(ws.values()) for b in bones] for _, ws in stops])
+    n = 0
+    for i in np.nonzero(np.all((piece.V >= lo) & (piece.V <= hi), axis=1))[0]:
+        old = piece.W[int(i)]
+        if any(w >= 0.999 and b in rigid for b, w in old.items()):
+            continue
+        total = sum(old.values())
+        share = sum(w for b, w in old.items() if b in bones) / total
+        if share <= 0.0:
+            continue
+        mix = [float(np.interp(piece.V[i][2], zs, table[:, k])) for k in range(len(bones))]
+        new = {b: w / total for b, w in old.items() if b not in bones}
+        for b, m in zip(bones, mix):
+            if m * share > 1e-4:
+                new[b] = m * share / sum(mix)
+        piece.W[int(i)] = new
+        n += 1
+    return n
+
+
+def _smooth_skin(piece, rule, lo, hi):
+    group = _weld_groups(piece.V)                    # vertices at one position are one point of the surface
+    m = np.all((piece.V >= lo) & (piece.V <= hi), axis=1)
+    if rule.get("mirror"):
+        P = piece.V * np.array([-1.0, 1.0, 1.0])
+        m |= np.all((P >= lo) & (P <= hi), axis=1)
+    rigid = set(rule.get("rigid", []))               # vertices wholly on one of these bones are left alone
+    if rule.get("merge"):                            # vertices this close together in the box move as one point
+        idx = [int(i) for i in np.nonzero(m)[0]]
+        root = {int(g): int(g) for g in group}
+        def find(a):
+            while root[a] != a:
+                root[a] = root[root[a]]
+                a = root[a]
+            return a
+        for k, i in enumerate(idx):
+            near = np.linalg.norm(piece.V[idx[k + 1:]] - piece.V[i], axis=1) <= float(rule["merge"])
+            for j in np.array(idx[k + 1:], dtype=np.int64)[near]:
+                a, b = find(int(group[i])), find(int(group[int(j)]))
+                if a != b:
+                    root[max(a, b)] = min(a, b)
+        group = np.array([find(int(g)) for g in group], dtype=np.int64)
+    members, neigh = {}, {}
+    for i, g in enumerate(group):
+        members.setdefault(int(g), []).append(i)
+    for t in piece.T:
+        gs = [int(group[int(v)]) for v in t]
+        for a in gs:
+            for b in gs:
+                if a != b:
+                    neigh.setdefault(a, set()).add(b)
+    def of(g):
+        acc = {}
+        for i in members[g]:
+            for b, w in piece.W[i].items():
+                acc[b] = acc.get(b, 0.0) + w / len(members[g])
+        return acc
+    cur = {g: of(g) for g in members}
+    todo = sorted(g for g in members if any(m[i] for i in members[g])
+                  and not any(w >= 0.999 and b in rigid for b, w in cur[g].items()))
+    keep = float(rule.get("keep", 0.5))
+    for _ in range(int(rule["smooth"])):
+        new = {}
+        for g in todo:
+            ns = sorted(neigh.get(g, ()))
+            acc = {b: w * keep for b, w in cur[g].items()}
+            for n in ns:
+                for b, w in cur[n].items():
+                    acc[b] = acc.get(b, 0.0) + w * (1.0 - keep) / len(ns)
+            new[g] = acc if ns else cur[g]
+        cur.update(new)
+    for g in todo:
+        top = sorted(cur[g].items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+        top = [(b, w) for b, w in top if w >= 0.02] or top[:1]
+        total = sum(w for _, w in top)
+        for i in members[g]:
+            piece.W[i] = {b: w / total for b, w in top}
+    return sum(len(members[g]) for g in todo)
+
+
+SHAPES_BASE = {"move": shape_move, "mirror": shape_mirror, "skin": shape_skin}
+
+
+def apply_shape(ctx, piece, rules, mesh):
+    for rule in rules:
+        if rule.get("off") or rule.get("mesh", "body") != mesh:
+            continue
+        if rule["kind"] not in SHAPES_BASE:
+            raise SystemExit("PARTS FAIL: unknown shape rule kind %r" % rule["kind"])
+        n = SHAPES_BASE[rule["kind"]](ctx, piece, rule)
+        if rule["kind"] != "mirror":
+            log("shape %-22s %4d vertices" % (rule.get("name", "?"), n))
+        if n == 0:
+            log("WARNING shape rule %r touched nothing" % rule.get("name", "?"))
 
 
 # ----------------------------------------------------------------------------- paint rules on the base
@@ -793,7 +1324,12 @@ def main():
 
     meshes = {}                                      # stock mesh -> [Piece, ...]
     for name in meta["meshes"]:
+        if name in recipe.get("parts_only", []):     # this stock mesh is built from parts; its generated
+            meshes[name] = []                        # version in the base file is not used
+            ctx.base[name] = None
+            continue
         base = read_object(bpy.data.objects["lp_" + name], "base")
+        apply_shape(ctx, base, recipe.get("shape", []), name)
         apply_paint(ctx, base, recipe.get("paint", []), name)
         ctx.base[name] = base
         meshes[name] = [base]
@@ -805,6 +1341,10 @@ def main():
             meshes[mesh] = []                        # a stock mesh made of parts only (a hand-built gun)
             ctx.base.setdefault(mesh, None)
         piece = KINDS[spec["kind"]](ctx, spec, mesh)
+        if "skin_at" in spec:                        # a stiff patch (badge, button): one set of weights, taken
+            spot = ctx.point(spec["at"] if spec["skin_at"] == "at" else spec["skin_at"])     # at this one spot
+            one = ctx.weights(spec.get("bone", "follow"), mesh, [spot])[0]
+            piece.W = [dict(one) for _ in piece.V]
         if spec.get("mirror"):
             piece = joined(spec["name"], [piece, mirrored(piece)])
         ctx.built[spec["name"]] = piece
