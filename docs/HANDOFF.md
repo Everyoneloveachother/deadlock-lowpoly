@@ -2,6 +2,49 @@
 
 Last updated: 2026-12-14 (game build 27334807). Update this file at the end of every session.
 
+## Warden v10 (2026-12-14) - promoted into the release, committed and pushed; install WAITING for the game to close; approval none
+
+Owner on v9 in the game: "The back of Warden's arm is way too tucked into the shoulder. Like you like flattened
+his arm ... make it fill out the shoulder pad so that it's not so like skinny in the back or like from the side,
+so that the shoulder pad kind of protrudes the same amount like all the way around instead of currently like the
+arm is only like half the width of the shoulder pad in the back." Then: "this doesn't need to be a major step.
+Just on like the dark part of his arm in the back where it connects to the shoulder pad, it needs to be like
+pulled out a little bit so that the circumference of his arm at the top is a bit bigger. Probably kind of how it
+was to begin with." Nothing was said against the detached arm itself, the neck or the hair.
+
+- Candidate: `builds\warden\20261214_070435_v10` (pak sha 6443AC7E9D76, 2,484 triangles). On the owner's words
+  "Yes, install v10" (a go-ahead to install, not an approval) it was promoted on 2026-12-14: `out\release\pak41_dir.vpk`
+  is v10, v9's pak is in `releases\archive`. The install into the game FAILED (`Install-Mods.ps1` could not replace
+  the addons pak: in use, though no deadlock/project8 process was found); the game still holds v9 (DA18D9CD9B9D).
+  To install: close the game, run `Install-Mods.ps1 -Source out\release -Include pak41`. Committed and pushed.
+  The owner's look at v10 in the game is still owed. Picture for the owner: `<build>\sheet\warden_v9_vs_v10_arm.png`.
+- Cause: the `split` rule gathered every vertex of the cut to the apex inside the shoulder, so the arm's side
+  towards the body was one flat face slanting 18 cm in. At rest the cap hid it; in the gun idle and the run the
+  arm turns in and that face is what shows under the cap's back.
+- Fix: new `"keep"` option of `split` in `hero_parts.py` (the arm keeps its own copy of chosen cut vertices,
+  sealed to the apex inside the trunk). Warden keeps the three cut vertices on the back
+  (`[0.304, 0.185, 1.99]`, `[0.304, 0.185, 1.998]`, `[0.336, 0.178, 2.14]`), 8% in, with the weights of the
+  shoulder cap's own corner above them (half `scapula_0_L`, half `arm_upper_L_TWIST`). `Make-Hero.ps1 -Probe`
+  now prints the cut's vertices.
+- Tried and dropped (test builds deleted): the kept edge all on the arm bone (fills the cap, but swings out
+  below it as a flat dark panel in the armpit when running); only the top vertex kept (clean, hardly wider);
+  the lower two shifted 3.5 cm out towards the arm (a dark groove beside the body at rest).
+- Still built with `-Base 5CFEE65D197E`. Uncommitted and mine: `config\heroes\warden.json` (the `keep` and
+  `keep_note` lines), the `keep` hunks of `shape_split` in `scripts\hero_parts.py`, this section, the `keep`
+  bullet in `CLAUDE.md` / `AGENTS.md`. Everything else uncommitted in the tree is the Wraith session's.
+  Committed and pushed with the pak (the rest of the tree stays the Wraith session's).
+- Checked on the final build: sheet; `mesh_holes.py ... body 3` (as v9: arms 192 triangles each, no open edge;
+  the 2-vertex "loop" at the nape); 10 poses x 4 sides with rim light (`<build>\motion\m_v10_motion*.png`, now
+  with `out_of_combat_run_n` 3 and 10, where the arms swing back); shoulder close-ups of the left arm in 9 poses
+  and of the right arm in 4, v9 beside v10 (`work\diag\warden_dec15\`, scripts `work\diag\shouldershots*.sh`):
+  no fin, no hole, the arm fills the cap's back in every pose. `anim_drift.py` over the same six poses,
+  v9 -> v10: shoulders and upper arms unchanged (over 30 deg 56, over 60 deg 24, stretched 15); the six new
+  faces are counted under "head and neck": over 30 deg 109 -> 116, over 60 deg 34 -> 35; total 414 -> 421.
+  Parts that re-settled: `cross_strap_back` (6 vertices, up to 1 cm), `coat_vent` (3 vertices, 4 mm); looked at.
+- Not checked: the game itself.
+- Waiting on the owner: install v10? Their look at it. Still open: rebuild Haze to close her four small
+  holes? Was "pretty good" an approval of Haze? Start Wraith in this session?
+
 ## Warden v9 (2026-12-14) - in the release, installed, pushed; approval none (not yet seen in the game)
 
 Owner on v8 in the game: "Warden's neck within the collar isn't quite big enough. It like gets really skinny

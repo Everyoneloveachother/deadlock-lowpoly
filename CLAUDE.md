@@ -181,6 +181,12 @@ a comparison sheet (stock | current release | candidate, same cameras) in `build
   per height). Left at the trunk's surface the arm's root swings out of the chest as a fin; a trunk rim left on
   clavicle and scapula crumples. Check with `pose_closeup.py --skin-only --pieces 3` (trunk and both arms, no
   parts) and `mesh_holes.py -- <glb> body 3`. To go back to the weld put `"off": true` on the rule.
+- A split arm gathered to its apex all round is thin under a shoulder cap as soon as it turns in (Warden v9:
+  "like you flattened his arm", "only like half the width of the shoulder pad in the back"). On the side that
+  swings into the trunk (the back) the arm keeps its own copy of the cut's vertices: `"keep"` on the `split`
+  rule, with the weights of the cap's corner above them so the arm fills the cap in every pose. All on the arm
+  bone they swing out below the cap as a flat panel. The chest side keeps the `tuck`. `Make-Hero.ps1 -Probe`
+  prints the cut's vertices. Look at it under the cap from behind and from the side in idle and run, not at rest.
 - A neck must fill its collar in every pose: `move` with `"radial"` puts the neck's base ring on the collar's
   inner outline, and one `skin` `set` gives that ring the collar's bone (Warden: "really skinny inside the
   collar" when the ring followed the head).

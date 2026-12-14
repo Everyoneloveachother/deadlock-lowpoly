@@ -89,6 +89,8 @@
    "boxes": [[[0.325, -1.0, 1.0], [2.0, 1.0, 2.4]], [[0.30, -1.0, 0.0], [2.0, 1.0, 1.80]]],
    "apex": [0.29, 0.0, 2.15], "apex_bones": {"arm_upper_L_TWIST": 1.0},
    "limb_drop": ["^spine", "^scapula", "^clavicle", "^neck"], "trunk_drop": ["^arm_upper"], "reach": 0.14, "full": 0.03, "tuck": [0.6, 0.06],
+   "keep": [{"box": [[0.29, 0.15, 1.95], [0.36, 0.20, 2.16]], "tuck": 0.08, "bones": {"scapula_0_L": 0.5, "arm_upper_L_TWIST": 0.5}}],
+   "keep_note": "owner 2026-12-14 on v9: 'the back of his arm is way too tucked into the shoulder, like you flattened his arm ... the arm is only like half the width of the shoulder pad in the back ... pulled out a little bit so that the circumference of his arm at the top is a bit bigger, probably kind of how it was to begin with'. With every vertex of the cut gathered to the apex the arm's back was one flat face slanting 18 cm in to the middle of the shoulder, and as soon as the arm turned in (gun idle, run) that face was what showed under the cap. The three cut vertices on the back keep their place on the arm, 8% in so arm and back are not one plane. They carry the weights of the cap's own corner above them (0.325, 0.176, 2.06: half shoulder blade, half arm), so the arm fills the cap in every pose; all on the arm bone they swung out below the cap as a flat panel in the armpit when running. The chest side and the armpit stay gathered and tucked",
    "trunk_column": [[1.80, {"spine_0": 0.34, "spine_1": 0.64, "spine_2": 0.02}], [1.85, {"spine_1": 0.77, "spine_2": 0.23}],
                     [1.90, {"spine_1": 0.46, "spine_2": 0.54}], [1.95, {"spine_1": 0.12, "spine_2": 0.88}], [2.05, {"spine_2": 1.0}],
                     [2.10, {"spine_2": 0.94, "spine_3": 0.06}], [2.15, {"spine_2": 0.77, "spine_3": 0.23}],

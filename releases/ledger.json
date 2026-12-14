@@ -624,6 +624,79 @@
                                       "date":  "",
                                       "seen_in_game":  false
                                   }
+                 },
+                 {
+                     "sha256":  "6443AC7E9D76B7FF73E0154366527EF2138DC584EB100053FE90861AAC8C3D42",
+                     "pak":  41,
+                     "hero":  "warden",
+                     "model":  "models/heroes_staging/warden/warden.vmdl_c",
+                     "bytes":  1618873,
+                     "built":  "2026-12-14T07:04:39",
+                     "game_build":  "27334807",
+                     "stock_crc":  "BE72DDE9",
+                     "build":  "builds\\warden\\20261214_070435_v10",
+                     "recipe":  {
+                                    "path":  "C:\\DeadlockModding\\config\\heroes\\warden.json",
+                                    "sha256":  "4B32B54F34E660A45519FDDCA39689FA596BC0ABB51FC12DCC5D582FFD3A1909"
+                                },
+                     "sources":  [
+                                     {
+                                         "stock_mesh":  "body",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261214_070432_v10\\warden_body.fbx",
+                                         "sha256":  "B8C086211CE6A3F7AA2E090B2143CD87030430DF4FC802A7EA90AF0C17F011CB"
+                                     },
+                                     {
+                                         "stock_mesh":  "gun",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261214_070432_v10\\warden_gun.fbx",
+                                         "sha256":  "D61ED2EDAE6545615016B18B863CDE0403DEE793C0CE34ED025742ED39AFFD86"
+                                     },
+                                     {
+                                         "stock_mesh":  "cage_hand",
+                                         "path":  "C:\\DeadlockModding\\work\\candidates\\warden\\20261214_070432_v10\\warden_cage_hand.fbx",
+                                         "sha256":  "91792EF4EDBAC64490BD1950D565096CF038446538E89EC76E808DBB475E4311"
+                                     }
+                                 ],
+                     "pipeline":  {
+                                      "commit":  "6fd101f",
+                                      "uncommitted_changes":  true,
+                                      "scripts":  {
+                                                      "Build-Hero.ps1":  "D3DF19A50C5768AC",
+                                                      "rehost_vmdl.py":  "8700344A4CB3A341",
+                                                      "lowpoly_hero.py":  "E578C6A7362329C4",
+                                                      "lowpoly_loft.py":  "E37335FE55AA33C5",
+                                                      "vpk_check.py":  "2F0AEA78D3D363A6"
+                                                  }
+                                  },
+                     "archive":  "releases\\archive\\pak41_warden_6443AC7E9D76.vpk",
+                     "promoted":  "2026-12-14T07:14:12",
+                     "replaced":  "DA18D9CD9B9D06CD64C3CC1F188C8EA778511587D25F67AF419C4C71ABA86FFE",
+                     "note":  "",
+                     "technical":  {
+                                       "pak_check":  "pass",
+                                       "checked":  "2026-12-14T07:14:12",
+                                       "build_checks":  {
+                                                            "triangles":  2484,
+                                                            "vertices":  2137,
+                                                            "draw_calls":  3,
+                                                            "bones":  131,
+                                                            "triangle_budget":  2500,
+                                                            "stock_skeleton_bones":  131,
+                                                            "vertex_colours":  true,
+                                                            "stock":  {
+                                                                          "triangles":  184303,
+                                                                          "vertices":  79844,
+                                                                          "draw_calls":  6
+                                                                      }
+                                                        },
+                                       "model_audit":  "not run"
+                                   },
+                     "approval":  {
+                                      "status":  "none",
+                                      "scope":  "",
+                                      "words":  "",
+                                      "date":  "",
+                                      "seen_in_game":  false
+                                  }
                  }
              ]
 }

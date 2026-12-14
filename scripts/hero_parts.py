@@ -1319,6 +1319,14 @@ def shape_split(ctx, piece, rule):
       "tuck"   [share, distance]: limb vertices closer to the cut than the distance are drawn towards the apex,
                by the share at the cut and less further out. The limb's root then lies buried in the trunk like
                the ball of a doll's arm; left at the trunk's surface it swings out of the chest as a fin
+      "keep"   [{"box": [lo, hi], "by": [dx, dy, dz], "tuck": share, "bones": {bone: weight}}, ...]: the limb
+               keeps a copy of its own of the cut's vertices lying in a box instead of gathering them to the
+               apex: shifted by "by", then drawn towards the apex by the share, and sealed to the apex inside the
+               trunk. The limb keeps its girth there. Without it the limb's side towards the trunk is one flat
+               face slanting in to the apex: an arm half as wide as its shoulder cap as soon as it turns
+               (Warden v9). Shift the copies off the trunk's own surface (two skins in one plane flicker).
+               For the side that swings into the trunk when the limb moves (an arm's back); the side that
+               swings out of it (the chest) wants the tuck. --probe prints the cut's vertices to choose from
       "rim_smooth"  how many times each vertex of the trunk's new rim takes the mean weights of itself and its
                two neighbours along the rim
       "lid_color"  colour of the lid (it shows in the open armpit)"""
@@ -1428,6 +1436,18 @@ def shape_split(ctx, piece, rule):
     apex = len(V)
     V.append(np.array(rule["apex"], dtype=float))
     W.append(apex_w)
+    kept = {}
+    for kp in rule.get("keep", []):
+        lo, hi = np.array(kp["box"][0], dtype=float), np.array(kp["box"][1], dtype=float)
+        for g in loop:
+            if g not in kept and np.all((piece.V[g] >= lo) & (piece.V[g] <= hi)):
+                kept[g] = len(V)
+                at = piece.V[g] + np.array(kp.get("by", (0.0, 0.0, 0.0)), dtype=float)
+                V.append(at + float(kp.get("tuck", 0.0)) * (V[apex] - at))
+                W.append(dict(kp["bones"]) if "bones" in kp else dropped(piece.W[g], limb_drop, apex_w))
+    if ctx.probe:
+        for g in loop:
+            log("  cut vertex %s%s" % (np.round(piece.V[g], 3).tolist(), "  kept" if g in kept else ""))
     tucked = set()
     if "tuck" in rule:
         share, far = float(rule["tuck"][0]), float(rule["tuck"][1])
@@ -1442,7 +1462,7 @@ def shape_split(ctx, piece, rule):
     for f in range(len(piece.T)):
         t = [int(v) for v in piece.T[f]]
         if limb_faces[f]:
-            t = [apex if int(group[v]) in on_cut else v for v in t]
+            t = [kept.get(int(group[v]), apex) if int(group[v]) in on_cut else v for v in t]
             if len(set(t)) < 3:
                 continue
         T.append(t), C.append(piece.C[f]), N.append(piece.N[f])
@@ -1450,19 +1470,38 @@ def shape_split(ctx, piece, rule):
     flat = np.zeros((3, 3))
     for a, b in ((a, nxt[a][0]) for a in loop):      # the limb's own winding along the cut closes the trunk
         T.append([a, b, centre]), C.append(lid_col), N.append(flat)
+    seal = set()
+    for a in loop:                                   # the kept edge is sealed to the apex, inside the trunk
+        b = nxt[a][0]
+        if a in kept and b in kept:
+            seal.add(len(T))
+            T.append([kept[b], kept[a], apex]), C.append(lid_col), N.append(flat)
     before = len(piece.T)
     piece.V, piece.T = np.array(V), np.array(T, dtype=np.int64)
     piece.C, piece.N, piece.W = np.array(C), np.array(N), W
-    touched = set(loop) | {centre, apex} | tucked
+    mine = set(kept.values())
+    touched = set(loop) | {centre, apex} | tucked | mine
     for t in piece.T:
-        if tucked & set(int(v) for v in t):
+        if (tucked | mine) & set(int(v) for v in t):
             touched |= set(int(v) for v in t)
     for t in piece.T:
         if apex in t:
             touched |= set(int(v) for v in t)
     _relight(piece, touched)
-    log("shape %-22s cut of %d edges around %s; %d -> %d triangles" % (
-        rule.get("name", "split"), len(loop), np.round(LP.mean(axis=0), 3).tolist(), before, len(piece.T)))
+    if mine:                                         # the seal is never seen and must not tilt the kept edge's light
+        raw = np.cross(piece.V[piece.T[:, 1]] - piece.V[piece.T[:, 0]], piece.V[piece.T[:, 2]] - piece.V[piece.T[:, 0]])
+        acc = {v: np.zeros(3) for v in mine}
+        for f, t in enumerate(piece.T):
+            if f not in seal:
+                for v in t:
+                    if int(v) in acc:
+                        acc[int(v)] += raw[f]
+        for f, t in enumerate(piece.T):
+            for k in range(3):
+                if int(t[k]) in acc and np.linalg.norm(acc[int(t[k])]) > 1e-12:
+                    piece.N[f, k] = unit(acc[int(t[k])])
+    log("shape %-22s cut of %d edges around %s; %d of its vertices kept on the limb; %d -> %d triangles" % (
+        rule.get("name", "split"), len(loop), np.round(LP.mean(axis=0), 3).tolist(), len(kept), before, len(piece.T)))
     return len(limb)
 
 
