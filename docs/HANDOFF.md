@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-14 (game build 27334807). Update this file at the end of every session.
 
-## Warden v10 (2026-12-14) - promoted into the release, committed and pushed; install WAITING for the game to close; approval none
+## Warden v10 (2026-12-14) - promoted, installed, committed and pushed; approval none; the owner's look in the game is owed
 
 Owner on v9 in the game: "The back of Warden's arm is way too tucked into the shoulder. Like you like flattened
 his arm ... make it fill out the shoulder pad so that it's not so like skinny in the back or like from the side,
@@ -14,9 +14,12 @@ was to begin with." Nothing was said against the detached arm itself, the neck o
 
 - Candidate: `builds\warden\20261214_070435_v10` (pak sha 6443AC7E9D76, 2,484 triangles). On the owner's words
   "Yes, install v10" (a go-ahead to install, not an approval) it was promoted on 2026-12-14: `out\release\pak41_dir.vpk`
-  is v10, v9's pak is in `releases\archive`. The install into the game FAILED (`Install-Mods.ps1` could not replace
-  the addons pak: in use, though no deadlock/project8 process was found); the game still holds v9 (DA18D9CD9B9D).
-  To install: close the game, run `Install-Mods.ps1 -Source out\release -Include pak41`. Committed and pushed.
+  is v10, v9's pak is in `releases\archive`. Installed 2026-12-14 07:21 (`Get-ModState.ps1`: pak41 6443AC7E9D76,
+  installed = release, approved none). Committed and pushed (b6d7901).
+  The first install attempt failed ("could not replace ... Cannot create a file when that file already exists").
+  It was not the game: two `Source2Viewer-CLI.exe` exports of another session (into `work\deadlock-lite`, reading
+  the game folder) had the addons paks open. Such a run holds every pak in addons until it ends: wait for it
+  (do not stop another session's program), then run the install again.
   The owner's look at v10 in the game is still owed. Picture for the owner: `<build>\sheet\warden_v9_vs_v10_arm.png`.
 - Cause: the `split` rule gathered every vertex of the cut to the apex inside the shoulder, so the arm's side
   towards the body was one flat face slanting 18 cm in. At rest the cap hid it; in the gun idle and the run the
