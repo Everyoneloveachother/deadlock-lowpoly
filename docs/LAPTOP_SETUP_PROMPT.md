@@ -12,8 +12,10 @@ mod is built on my desktop; this laptop only installs it and measures. You build
   (Intel's GameTechDev repository). Its SHA-256 must be
   `b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af`. If the size or hash differs, delete it,
   stop and tell me. Ask me before any other download.
-- The project folder is `C:\DeadlockModding`. I unpack `DeadlockModding_laptop.zip` from the desktop there
-  myself. If `C:\DeadlockModding\scripts\Start-Benchmark.ps1` is missing, stop and ask me for the zip.
+- The project folder is `C:\DeadlockModding`. I put it there myself from the private GitHub repository
+  `Everyoneloveachother/deadlock-lowpoly` (Code > Download ZIP while signed in, unpacked so that
+  `C:\DeadlockModding\scripts` exists; or a git clone). It includes the release paks in `out\release`.
+  If `C:\DeadlockModding\scripts\Start-Benchmark.ps1` is missing, stop and ask me.
 - Read `C:\DeadlockModding\CLAUDE.md` (hard rules) and `C:\DeadlockModding\docs\BENCH.md` (the measuring
   procedure) first. Where this prompt and those files disagree, the hard rules in `CLAUDE.md` win.
 

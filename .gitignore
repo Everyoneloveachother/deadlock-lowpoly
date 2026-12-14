@@ -3,7 +3,9 @@
 /cache/
 /work/
 /stage/
-/out/
+/out/*
+!/out/release/
+# out/release (promoted paks and release.json) is tracked so the laptop can take everything from GitHub.
 /builds/
 /downloads/
 /tools/

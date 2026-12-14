@@ -10,6 +10,8 @@ caches, downloads and `tools\` stay local. GitHub CLI 2.107.0 (owner-approved do
 signature checked) is in `tools\gh\bin\gh.exe`, signed in as the owner. Push with
 `git -c "credential.helper=!'C:/DeadlockModding/tools/gh/bin/gh.exe' auth git-credential" push`
 if a plain `git push` asks for a login. Keep the repository private.
+`out\release` (the promoted paks and `release.json`) is tracked, so the laptop gets everything from GitHub:
+**after every promotion, commit and push `out\release`** (the owner asked for this, 2026-12-13).
 
 ## Installed 2026-12-13: Haze v7 and Warden v7. Waiting for the owner's in-game look. Read this first.
 

@@ -1,0 +1,25 @@
+{
+    "written":  "2026-12-13T01:39:40",
+    "paks":  {
+                 "pak06_dir.vpk":  {
+                                       "sha256":  "C6A09B6E39C710B5BF71C328BCB06A0CE63B861332DD75C5FBEAA264353208C6",
+                                       "bytes":  185208
+                                   },
+                 "pak07_dir.vpk":  {
+                                       "sha256":  "550F5D79F45F365389A500DF37176858BE6F9CE0103D9D833EE2ADBEDDEC97B7",
+                                       "bytes":  1305895
+                                   },
+                 "pak08_dir.vpk":  {
+                                       "sha256":  "6615F9E22DC3D1E567CCC380E4766CAA3D24342278D5DF9A2D23B5BAC264FB63",
+                                       "bytes":  1684034
+                                   },
+                 "pak40_dir.vpk":  {
+                                       "sha256":  "EB6ADE2A9C05016D1C6AE588079BC7276172A272A1BCA1AF92A8F6BF4D193D12",
+                                       "bytes":  1751185
+                                   },
+                 "pak41_dir.vpk":  {
+                                       "sha256":  "431F2F2D7264791E8164A070337FC6B68C61D2249F1A836E61311B1000B879CD",
+                                       "bytes":  1619481
+                                   }
+             }
+}
