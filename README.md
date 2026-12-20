@@ -1,5 +1,13 @@
 # Deadlock Lite
 
+## Batched · 36 heroes
+
+**[Choose a Batched hero to download](models/Batched/)**
+
+The Batched collection contains rigged GLB models for 3D viewers and Blender. Game packages are listed separately below.
+
+## Four individual designs
+
 **[Download all four 3D models (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/models/Deadlock-Lite-models.zip)** · [View the gallery and download individual models](models/)
 
 The model pack includes **Haze V13, Amber Ranged V3, Amber Melee V1 and Sapphire Melee V6**. Open the GLB files in a 3D viewer or Blender. The models are separate from the game add-ons below.
