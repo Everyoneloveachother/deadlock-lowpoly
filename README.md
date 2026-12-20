@@ -1,6 +1,12 @@
-# Deadlock low-poly characters
+# Deadlock Lite
 
-Low-poly models for **Victor, Vindicta, Ivy, Haze and Warden**. All five are ready to install on Windows with Steam. You don't need a GitHub account, Python, Blender or a mod manager.
+**[Download all four 3D models (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/models/Deadlock-Lite-models.zip)** · [View the gallery and download individual models](models/)
+
+The model pack includes **Haze V13, Amber Ranged V3, Amber Melee V1 and Sapphire Melee V6**. Open the GLB files in a 3D viewer or Blender. The models are separate from the game add-ons below.
+
+## Earlier five-character game pack
+
+The existing pack includes **Victor, Vindicta, Ivy, Haze and Warden**. It uses an older Haze and contains no troopers. Compatibility checks for these packages found issues on Deadlock build 27334807. The 3D model update leaves the game packages unchanged.
 
 **[Download the character pack (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/archive/refs/heads/master.zip)** · [Choose characters](#choose-characters) · [Update](#update) · [Remove](#remove-characters)
 
