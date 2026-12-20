@@ -1,8 +1,10 @@
-# Deadlock performance mod with a RuneScape look (private, single user)
+# Deadlock Lite · original project plan
+
+> **Historical plan.** Follow [AGENTS.md](../AGENTS.md) and [the two-pass art guide](TWO_PASS.md) for current work. Earlier assignments, tools and machine snapshots below describe the original plan. Use the active build tools for package requirements.
 
 ## Context
 
-This is a **performance mod first**. The RuneScape look is what the game ends up looking like once every asset has been cut to a strict cost budget; it is never a reason to add cost. Targets are this desktop (7800X3D, RX 7900 XT, 1440p/240 Hz) and a weak work laptop, where polygon counts, draw calls, texture memory, shadows and particles all cost real frame time. The mod is built here and carried to the laptop by you, for your own use only.
+The project aims to lower rendering cost while preserving gameplay readability and the handmade RuneScape look. Build each character from stock proportions, then deliberately simplify the design in a second pass. Judge the appearance in motion and measure performance on the target hardware.
 
 Decisions already made:
 - Tools are checked, and any tools we need are built and proven, **before** asset work starts.
@@ -10,7 +12,7 @@ Decisions already made:
 - Config: safe settings plus unlocked convars in `gameinfo.gi`'s `ConVars` block.
 - Toolchain: official tools; unofficial CSDK 13 allowed, downloaded and run by you.
 - Heroes: Haze is the pilot you judge before any rollout.
-- The five other-author mods (Seven, Drifter, Doorman, Venator "Priest", Apollo) are reference only: recreated at the Victor/Vindicta budget, visuals only, no sounds.
+- The five other-author mods (Seven, Drifter, Doorman, Venator "Priest", Apollo) are reference only: studied alongside Victor and Vindicta, visuals only, no sounds.
 
 What was found:
 - All eight downloads are asset-only (no scripts, executables or game-data files). Apollo's VPK is inside a RAR and not yet listed. Defender has not scanned them.
@@ -22,13 +24,15 @@ What was found:
 
 Fixed limits: hero size, silhouette, hitboxes and outlines stay stock; nothing that blocks vision or telegraphs an ability (smoke, walls, area markers, projectiles, tracers) is removed or thinned.
 
-## Performance budgets (the rule every asset is built to)
+## Performance goals
 
-| Asset | Budget | Why it helps |
+For current character work, compare equivalent stock and replacement states and record the reduction. Geometry counts help locate expensive areas. Preserve defining details, attachments and the motion that keeps them readable. Report the active package validator's results separately.
+
+| Asset | Design goal | What to check |
 |---|---|---|
-| Hero | ≤ 2,500 triangles, 1 material, textures ≤ 64 px, no cloth | Fewer draws per pass, near-zero texture memory |
-| Trooper / crowd entity | ≤ 600 triangles, 1 material, shared palette | Appears in numbers; biggest model saving on the laptop |
-| Other dynamic models | ≤ 25% of stock triangles, 1 material | Same |
+| Hero | Keep the stock silhouette and simplify areas by hand | Compare V1 and V2 at gameplay distance and in motion |
+| Trooper or crowd unit | Keep the team, role, weapon and damage stages clear | Measure the heaviest visible combination with the shared palette |
+| Other dynamic model | Keep the identifying shape and action readable | Compare matching states with stock |
 | World textures | 512 px cap via convar, higher mip bias | Texture memory; no asset work |
 | Shadows / SSAO / area lights | Lowest or off | Fewer shadow passes (CPU and GPU) |
 | Particles | Decorative secondary emitters reduced only | CPU in fights; gated on measurement |
@@ -94,7 +98,7 @@ No asset work starts until every row below passes.
 | `Install-Mods.ps1` / `Uninstall-Mods.ps1` | Copy from `out\` to `addons\`, or park them; find Steam on any machine | Dry run lists exactly the intended files |
 | `Start-Benchmark.ps1` / `Compare-Bench.ps1` | Run a capture; compute average, 1% and 0.1% lows, 99th-percentile frame time | Correct numbers on a sample CSV |
 | `Get-AssetCost` | Triangles, vertices, materials, bones, texture bytes for any model; ranked inventory | Victor mod reads ~1.5k vertices, stock Victor ~140k |
-| `Export-Hero.ps1`, `lowpoly_hero.py`, `Build-Hero.ps1`, `Build-All.ps1` | Decompile, reduce to budget, compile, stage, pack | The two pipeline proofs below |
+| `Export-Hero.ps1`, `lowpoly_hero.py`, `Build-Hero.ps1`, `Build-All.ps1` | Decompile, model, compare both passes, compile, stage, pack | The two pipeline proofs below |
 | `Test-VpkConflicts.ps1`, `Test-PakContents.ps1` | Duplicate paths across paks; only model/material/texture files allowed | Flags a deliberately bad test pak |
 | `After-Update.ps1` | Re-apply the patch after a game update; flag heroes whose stock model changed | Dry run after simulating a reset file |
 
@@ -121,14 +125,13 @@ Phase 1 ends by writing `CLAUDE.md`, `RUNBOOK.md` and `HANDOFF.md`.
 
 ## Phase 4 — Crowd and dynamic models (Opus, scripted)
 
-Troopers, guardians and other dynamic entities rebuilt to budget at original size, in cost-ranking order, sharing the hero palette material. Checked in `map dl_midtown` for size and readability.
+Troopers, guardians and other dynamic entities rebuilt at original size with readable shapes, in cost-ranking order, sharing the hero palette material. Checked in `map dl_midtown` for size and readability.
 
 ## Phase 5 — Heroes
 
-1. Vindicta and Ivy rebuilt on current stock models the same way as Victor (Opus).
-2. **Haze pilot (Fable):** `lowpoly_hero.py` splits by part with per-part budgets, transfers skin weights (max four influences), samples stock colours per face into a small palette, flat shading, one material. Haze is thin and detailed, so it is a hard case. Per-hero overrides in `config\` (budgets, protected regions, proportions) push the result toward the chunky hand-made look. **You review Haze next to Victor and Vindicta; rollout continues only on your say-so.**
-3. Reference-based recreations (Opus): Seven, Drifter, Doorman, Venator, Apollo, using each downloaded model as the design source, rebuilt to budget on the current stock skeleton. No sounds, icons, particles or map files carried over.
-4. Remaining heroes (Opus) in batches of ~8 in cost-ranking order, each checked in-game: camera, aim-down-sights, abilities, death, shop and hero-select scenes. A hero that fails review goes on a list for Fable to tune.
+Follow the [two-pass character guide](TWO_PASS.md). Save a recognisable V1, then reshape a separate V2 by hand. Review each hero even in a large batch. Use matched comparisons to check what improved and what needs to return from V1. Keep approved models available for targeted revisions.
+
+Test the actual package on the current game build, including camera, aim, equipment, abilities, death, shop and hero selection. Keep failed candidates blocked and continue with independent work.
 
 ## Phase 6 — World look (Opus)
 
@@ -146,7 +149,7 @@ Needs CSDK's particle compiler, so those compile steps are run by you. A hand-re
 
 - Tools: every Phase 1 row prints PASS; both pipeline proofs load in-game.
 - Convars: read back in console; matchmaking queue-and-cancel works.
-- Models: `Get-AssetCost` shows each one inside budget; loads with no console errors naming its files; size and outline match stock; in-game checklist passes.
+- For each model, record cost relative to stock, confirm size and outline, and verify the compiled package and in-game checklist. Investigate any load error.
 - Paks: conflict report clean; contents limited to model, material and texture files.
 - Each phase: Scenes A and B rerun; delta and work counters logged in `bench\summary.csv`.
 - Rollback: `Uninstall-Mods`, `Patch-GameInfo -Disable`, restore `video.txt`; Steam "Verify integrity" as last resort.

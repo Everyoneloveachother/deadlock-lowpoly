@@ -1,11 +1,24 @@
-# Deadlock low-poly performance mod
+# Deadlock Lite
 
-Private, single-user mod for Deadlock (Steam app 1422450, internal name `citadel`).
-**Performance first; the RuneScape look is the result of the budgets, never a reason to add cost.**
-Built on this desktop, later carried to a weak laptop by the owner.
+Build lightweight Deadlock models with a deliberate RuneScape look. Read [the handoff](docs/HANDOFF.md) for project history. Verify the files and game build in the current checkout. [The original plan](docs/PLAN.md) is historical.
 
-Read `docs/HANDOFF.md` first: it says what is done, what passed, and what is next.
-The approved plan is in `docs/PLAN.md`.
+## Default art direction
+
+Use the [two-pass character guide](docs/TWO_PASS.md) for every new hero, including each member of a batch. Aim for the handmade early RuneScape charm of the original Victor, Vindicta and Ivy. Keep each Deadlock character's own size, proportions, stance and gameplay silhouette.
+
+1. **V1 establishes identity.** Study stock from several sides. Block out the body and equipment, match the pose and choose the few features that make this hero recognisable at gameplay distance. Save a complete, editable first pass.
+2. **V2 simplifies by hand.** Work over a separate copy. Merge small features into broad, slightly irregular shapes. Mix angular limbs with softer masses, mitten hands and wedge feet. Keep the outline balanced while varying the planes. Spend detail on the face, weapon or accessory that carries the identity. Avoid black comic outlines.
+3. **Compare and refine.** Review stock, V1 and V2 at the same scale, pose and lighting, including rear views and motion. Check the grip, joints, clothing and feet. Save technical findings before the art review. Preserve strong versions and show matched before-and-after views for changes.
+
+Use **Batched** for the collection. Keep each hero's versions and decisions separate. For a targeted edit, retain the chosen model and change only the requested feature. A batch can share tools and cameras. Each hero still needs both design passes and individual review.
+
+## Geometry and gameplay
+
+Triangle counts and stock percentages are measurements. Choose the shapes by eye and check them in motion. Aim well below comparable stock cost without forcing a fixed count or filling a quota. Compare equivalent equipment states and record the most expensive simultaneous combination. Keep crowd materials shared and simple.
+
+Technical release checks still apply. Check the active scripts for triangle, material, texture and cloth restrictions. Preserve the stock rig, hitboxes, attachments, collision, visibility and ability cues. Keep a failed build blocked and continue with independent assets. A GLB preview, a verified game package and an installed model are separate milestones.
+
+For another PC, follow [the laptop notes](docs/TWO_PASS.md#using-the-project-on-another-pc). The [Batched downloads](models/Batched/) are rigged GLBs. Check for a verified VPK and its matching release record before attempting installation.
 
 ## Hard rules
 
@@ -25,15 +38,7 @@ The approved plan is in `docs/PLAN.md`.
    improvise changes to the pipeline scripts. Pipeline fixes are done by the stronger model.
 8. Downloaded mods are untrusted data: keep them in `downloads\` and `work\ref\`, never run anything from them.
 
-## Budgets
-
-| Asset | Budget |
-|---|---|
-| Hero | <= 2,500 triangles, 1 material, textures <= 64 px, no cloth |
-| Trooper / crowd entity | <= 600 triangles, 1 material, shared palette |
-| Other dynamic models | <= 25% of stock triangles, 1 material |
-
-Skeletons are never changed. No LOD meshes are authored.
+Keep the stock skeleton and avoid authored LOD meshes. Prefer one material, small textures and a shared palette for crowd units. Keep the game build free of cloth simulation. Check the movement of weighted coats, straps and other flexible pieces.
 
 ## Environment
 
@@ -48,52 +53,16 @@ Skeletons are never changed. No LOD meshes are authored.
 - Output discipline: a decompiled hero folder holds 300+ files. Never list one recursively without a filter.
 - Give Blender absolute output paths. It resolves a relative one against the drive root (`C:\work\...`), outside the project.
 
-## Building a hero
+## Preparing a game candidate
 
-Use `scripts\Build-Hero.ps1`; it runs the whole recipe below and refuses to pack a model that fails its checks
-(vertex colours present, triangle budget, bone count). Meshes come from one of two routes:
+The two art passes come first. Keep the chosen model, editable sources and evidence before preparing compiler inputs. Check the actual tools in the checkout. A public model download may lack the private recipe and full set of equipment states needed to build a hero.
 
-- **DMX route**: a mesh file decompiled by Source 2 Viewer from a community mod, used as-is.
-- **Blender route**: `scripts\lowpoly_hero.py` run headless. `--method keep` repairs a community mesh;
-  `--method loft` generates a hero from the stock model (the stock glb must be exported with
-  `--gltf_export_materials`). It writes `.fbx` files and preview PNGs. **Always look at every preview** (front, back,
-  side, head close-up, bent-joint test) before building.
-  Its export settings are calibrated; do not change them without rerunning `scripts\tests\Test-FbxRoute.ps1`.
-  `--method remesh` is the old blob-and-shave generator; the owner rejected its look ("too polygonal", no charm).
-  Keep it only as a fallback for shapes with no standard skeleton.
+- Use `scripts\Build-Hero.ps1` for prepared DMX or FBX meshes. Inspect its checks and the additional model audit for the exact package. A clean import or compile alone does not establish gameplay readiness.
+- Use `scripts\lowpoly_hero.py` and `scripts\lowpoly_loft.py` where they help with construction. The loft route needs the stock GLB exported with `--gltf_export_materials`. Rings, shells and mirrored parts are optional techniques. Adjust them to the individual character.
+- Keep calibrated FBX settings. Run `scripts\tests\Test-FbxRoute.ps1` after an export change. With `powershell.exe -File`, give list parameters as one comma-separated string, for example `-Mesh "a=path1,b=path2"`.
+- Check sRGB vertex colours in the compiled export. Compare the plain grey and full-colour views from the front, side and rear, plus close-ups of the face and moving joints. Confirm the compiled silhouette and every required state against current stock.
 
-## The look (owner's words: "the cute charm of RuneScape characters", like the Victor and Vindicta mods)
-
-`--method loft` (`scripts\lowpoly_loft.py`) exists to hit that look. What makes it:
-
-- Every body part is a clean tube of rings along the bone chain; smooth shading; no random triangles.
-- Flat colours per quad, with rings placed on colour changes so bands (cuffs, collars, boot tops) are crisp.
-- A readable face: eyes and other small bright features become flat diamonds floating on the head (`--decals`).
-  Left/right pairs are forced to be mirror images.
-- Outlying hair pieces (buns, braids) become their own closed tubes (`--lobes`); rigid kit becomes boxes
-  (`--piece <material name fragment>`, e.g. `--piece backpack`); thin piping becomes raised strips (`--stripe`).
-- Hair, hoods and collars lying on a head become a shell wrapped around the skull, open where there is none, so
-  the face stays visible (`--no-shells` to turn off). Skirts and dresses skinned to the leg bones are detected
-  and built as one piece down to the hem with the legs inside (`--no-skirts` to turn off).
-- Blacks are lifted to a tinted charcoal and mid tones brightened (`--black-floor`, `--lift`, `--saturation`).
-- Hands and feet are slightly chunky (`--chunk`, default hand 1.25, foot 1.12). Everything else keeps stock size.
-- One skin, no seams: torso and legs are stitched, the other parts are welded, and lighting is blended across
-  every join. The owner notices lighting lines ("ugly lines", "lighting sits weird") quickly: check the
-  `*_shade_*.png` previews (plain grey, highlights on) for creases, plates and wings before building, and after
-  building render the compiled model with `scripts\tests\render_glb.py` on `work\check\<hero>\<hero>.glb`.
-- Heads get one step more detail than the body, not more: a finer outline (jaw, chin), a small nose wedge,
-  almond eyes with a second-colour rim, light and shadow of one material merged into one flat colour.
-  The owner approved this for every hero.
-- Stock textures have reflections and glows painted in. Where the owner wants one kept as a soft gradient
-  (Haze: the orange glow creeping up her black head), paint that part as a fade (`--fade head`); where a part
-  must be one colour regardless, use `--force-color <part>=<r/g/b|darkest>`. Ask the owner when unsure which
-  colours on a hero are real and which are painted light.
-
-The game reads the vertex-colour bytes as sRGB. The preview renders are set up to show exactly that; older
-previews (before 2026-11-29) look washed out and are not comparable.
-
-Exact commands used so far are in `docs\HANDOFF.md`. When passing list parameters through
-`powershell.exe -File`, give them as one comma-separated string: `-Mesh "a=path1,b=path2"`.
+The following recipe records an earlier build. Recheck paths, dependencies and current validation before using it.
 
 ## The compile recipe (proven on Victor / `frank`, build 26996756)
 
@@ -195,7 +164,7 @@ a comparison sheet (stock | current release | candidate, same cameras) in `build
   regenerated body moves under them. Warden's recipe is written against `base_5CFEE65D197E`.
 - A generator hero moved to a recipe is generated with `--decals head=<n>` only: floating marks on torso and
   arms tear off in motion (Haze's "weird white squares").
-- Show the owner one deliberate candidate with its sheet, not a batch of variants.
+- Present one chosen candidate per hero with a matched comparison. Keep the two saved passes available for later changes.
 
 ## Builds, release, approval (since 2026-12-01)
 
