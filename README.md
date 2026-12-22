@@ -1,10 +1,10 @@
 # Deadlock Lite
 
-## Batched · 36 heroes
+## Batched · 38 heroes
 
-**[Choose a Batched hero to download](models/Batched/)**
+**[Download all 38 Batched models (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/models/Batched/Deadlock-Lite-Batched.zip)** · [Choose a hero](models/Batched/)
 
-The Batched collection contains rigged GLB models for 3D viewers and Blender. Game packages are listed separately below.
+These rigged, low-poly GLB models open in Blender. Keep them outside the game’s add-ons folder. Playable characters require separate, verified VPKs. The Batched collection currently contains models only.
 
 ## Four individual designs
 
