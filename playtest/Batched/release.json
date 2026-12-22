@@ -1,0 +1,19 @@
+{
+  "channel": "playtest",
+  "game_build": "27545739",
+  "paks": {
+    "pak44_dir.vpk": {
+      "sha256": "43FE6F62715674B0FCB0D4B2A36E8BED9719AF78BFCBBA16E7D83C4CAF2906A0",
+      "bytes": 1673252,
+      "hero": "Mo & Krill",
+      "model": "models/heroes_staging/digger/digger.vmdl_c",
+      "stock_crc": "355EC5AD",
+      "design_sha256": "9d1752a16d06ebfc373ebe37351647f125d14bc1587f5e7c5b892c343c009d99",
+      "embedded_clips": 201,
+      "warnings": [
+        "size.bounds"
+      ],
+      "gameplay_verified": false
+    }
+  }
+}

@@ -12,7 +12,7 @@ These 38 low-poly hero models are rigged and use vertex colours. Each GLB includ
 
 ## Game availability
 
-This download is for viewing and editing. Leave GLBs outside the game folders. Playing with a hero requires a separately verified VPK. No Batched VPKs are included in this collection.
+This download is for viewing and editing. Leave GLBs outside the game folders. Playing with a hero requires a separately verified VPK. See [Batched playtest builds](../../playtest/Batched/) for current game packages and test instructions.
 
 ## Individual downloads
 

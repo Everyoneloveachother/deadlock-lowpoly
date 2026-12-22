@@ -1,10 +1,12 @@
 # Deadlock Lite
 
+**[Game playtest · 1 of 38 heroes](playtest/Batched/)** · Mo & Krill. Built for Deadlock 27545739. In-game testing is pending.
+
 ## Batched · 38 heroes
 
 **[Download all 38 Batched models (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/models/Batched/Deadlock-Lite-Batched.zip)** · [Choose a hero](models/Batched/)
 
-These rigged, low-poly GLB models open in Blender. Keep them outside the game’s add-ons folder. Playable characters require separate, verified VPKs. The Batched collection currently contains models only.
+These rigged, low-poly GLB models open in Blender. Keep them outside the game’s add-ons folder. Playable characters require separate, verified VPKs. [Batched playtest builds](playtest/Batched/) are available separately.
 
 ## Four individual designs
 
