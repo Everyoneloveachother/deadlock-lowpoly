@@ -1,5 +1,13 @@
 # Deadlock Lite
 
+## Playtest for Deadlock 27627554
+
+**[Download all 44 heroes and 4 lane troopers (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/playtest/Deadlock-Lite-27627554/Deadlock-Lite-27627554.zip)** · [Install, remove and check the roster](playtest/Deadlock-Lite-27627554/)
+
+This Windows pack includes the updated Nurse Harrow and Doorman, plus ranged and melee troopers for both teams. Extract the ZIP and use its included installer. The older setup commands below apply only to the five-character pack.
+
+## Previous playtest
+
 **[Game playtest · 1 of 38 heroes](playtest/Batched/)** · Mo & Krill. Built for Deadlock 27545739. In-game testing is pending.
 
 ## Batched · 38 heroes

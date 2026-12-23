@@ -1,0 +1,468 @@
+{
+  "channel": "playtest",
+  "game_build": "27627554",
+  "paks": {
+    "pak06_dir.vpk": {
+      "sha256": "82E18E4DDB522E71F2DA61CFE4727797FC38E6ECCEEE61439392AD70E7156504",
+      "bytes": 1279770,
+      "heroes": [
+        {
+          "hero": "Victor",
+          "model": "models/heroes_wip/frank/frank.vmdl_c",
+          "stock_crc": "7FF5E03B",
+          "model_sha256": "0A1F040D59DBDB4CE619029FA42BA193E478931F6212E62F7E0DF8586F4225F8",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak07_dir.vpk": {
+      "sha256": "205A9A6188E6175094527E575ACBCB79191595F822271E7A952A427E75F92933",
+      "bytes": 1288908,
+      "heroes": [
+        {
+          "hero": "Vindicta",
+          "model": "models/heroes_staging/hornet_v3/hornet.vmdl_c",
+          "stock_crc": "315AFA04",
+          "model_sha256": "D667676C1C46901F21D4592AE2D16160D8EF218DED85939914907884C73E6E50",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak08_dir.vpk": {
+      "sha256": "018F81092722C67D310747378EC8DD2ED2EF55D9DE10CC8C7F9D67853BC643DA",
+      "bytes": 1680940,
+      "heroes": [
+        {
+          "hero": "Ivy",
+          "model": "models/heroes_wip/ivy/ivy.vmdl_c",
+          "stock_crc": "9CAD2AD7",
+          "model_sha256": "D8DCB388AD55779BE72D097BFB752D309F4F911F446AED9F11EEDFA7E60C466F",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak09_dir.vpk": {
+      "sha256": "378EFDCD554F90D5788D7AD71A8E81F3C4B5956F30266D3770B8196D3CB7861B",
+      "bytes": 1545477,
+      "heroes": [
+        {
+          "hero": "Rat King",
+          "model": "models/heroes_wip/ratking/ratking.vmdl_c",
+          "stock_crc": "40945F8D",
+          "model_sha256": "8E2259F2C7112E5FB3DEA71C8E64BFA156093131ADD92494CD49EA9864843487",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak10_dir.vpk": {
+      "sha256": "A416C390202C80635174A7C5DE2EE757BC3CE3A270177AE62D985EE1633881DF",
+      "bytes": 560956,
+      "heroes": [
+        {
+          "hero": "Billy",
+          "model": "models/heroes_wip/punkgoat/punkgoat.vmdl_c",
+          "stock_crc": "EB3F3B4B",
+          "model_sha256": "55A3477692574C4CEE7F5583E4CD95656D41464459D0C07B5487DFB0B9A5AB49",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak11_dir.vpk": {
+      "sha256": "66BF21BC6D5D168731068BB00ACAB47B478467A958F2C63831EACC6DB2A46382",
+      "bytes": 837883,
+      "heroes": [
+        {
+          "hero": "Rem",
+          "model": "models/heroes_wip/familiar/familiar_wip.vmdl_c",
+          "stock_crc": "6A58C3A0",
+          "model_sha256": "38074F3F0152B50E372C88EE03981D52E4DFEAC5198BF4B12133FE41E4118543",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak40_dir.vpk": {
+      "sha256": "6C2FD5DBFCFCCE2BBA00A5C9BAAC2C04E128C2C2D865C7AD6C16E245D3134A81",
+      "bytes": 1873463,
+      "heroes": [
+        {
+          "hero": "Haze",
+          "model": "models/heroes_staging/haze/haze.vmdl_c",
+          "stock_crc": "41BE7040",
+          "model_sha256": "8938FEB78DD445941D91F6B715B314FE313FB61BEF5AABA39AF3986E00F3D0D4",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak41_dir.vpk": {
+      "sha256": "51B0EA22E96913B139AE54610F7F2850BEDDA80C9DFD91365914DD3A2264757D",
+      "bytes": 1693925,
+      "heroes": [
+        {
+          "hero": "Warden",
+          "model": "models/heroes_staging/warden/warden.vmdl_c",
+          "stock_crc": "BE72DDE9",
+          "model_sha256": "EB77AF6D343B196A40A4E5A2EE2F2BFF6EF6410F04C04D22FE9866836C2645DD",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak42_dir.vpk": {
+      "sha256": "B1340382A1F581C8D8C992B9ED1C3853B1CA60BA139EDCA5182153E00B645C5C",
+      "bytes": 2317905,
+      "heroes": [
+        {
+          "hero": "Wraith",
+          "model": "models/heroes_wip/wraith/wraith.vmdl_c",
+          "stock_crc": "17456F61",
+          "model_sha256": "BCC2113F67B12F7C00D1441BFE66F67336BDE5D5D027B717346AF59464AFF7DF",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak44_dir.vpk": {
+      "sha256": "E27541716F3E312F6C228701AE6EFEB8914B030D15919547F44254511F05D012",
+      "bytes": 1685853,
+      "heroes": [
+        {
+          "hero": "Mo & Krill",
+          "model": "models/heroes_staging/digger/digger.vmdl_c",
+          "stock_crc": "355EC5AD",
+          "model_sha256": "5C4F26D89528CE6331A235CC0A58DBA269BFB3E2B712CB5094D184DC11E688CA",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak45_dir.vpk": {
+      "sha256": "66FC3906D7FECC98340AE33403A06002FA809E8ACCDF2802F31F19AB0005ECC4",
+      "bytes": 7974896,
+      "heroes": [
+        {
+          "hero": "Seven",
+          "model": "models/heroes_staging/gigawatt_prisoner/gigawatt_prisoner.vmdl_c",
+          "stock_crc": "681907F5",
+          "model_sha256": "9D28B5003B8B7FE0CC92B7D26AE53266173C2A4DABB614E5CB46BC9C10BEA1A9",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Baba",
+          "model": "models/heroes_wip/baba/baba.vmdl_c",
+          "stock_crc": "A87A27B5",
+          "model_sha256": "64D65F97C7C1E9E562CFBF40CDDEA285D1D2AAB7EF0C799B7E28619B82E9BFE8",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Paige",
+          "model": "models/heroes_wip/bookworm/bookworm.vmdl_c",
+          "stock_crc": "D60F3B8E",
+          "model_sha256": "ED9C90CFA10BC202726A02DB469335CFE3361B62D6E0AC62195124AF38A3C2A5",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Lash",
+          "model": "models/heroes_wip/lash/lash.vmdl_c",
+          "stock_crc": "6711352C",
+          "model_sha256": "5A8DA04431D4B07EE336D030E483D839ECBA9818D8B2BEEC42FFFADAAD4E7215",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Graves",
+          "model": "models/heroes_wip/necro/necro.vmdl_c",
+          "stock_crc": "EB05A9C8",
+          "model_sha256": "4D100BCB8B2B18098EAE69112D6646D38AA3B0A487D28B384EFAC3A24A7F19F8",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak46_dir.vpk": {
+      "sha256": "37439E532A101BB4DE54D19B19D43E45A22767EEB68794E3990AD4B7D490227E",
+      "bytes": 4678555,
+      "heroes": [
+        {
+          "hero": "Vyper",
+          "model": "models/heroes_staging/viper/viper.vmdl_c",
+          "stock_crc": "A674B2B5",
+          "model_sha256": "15A1885AB96C51BEE8DBC715460783EDD2E3B9860F1543E826CA734E91EF773C",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Solomon",
+          "model": "models/heroes_wip/chessmaster/chessmaster.vmdl_c",
+          "stock_crc": "8D205B86",
+          "model_sha256": "7DC3D19020E9AFC2A484D92F7B9D1EF3445DB281EF2C72CB79A8E855D0086AD6",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Deadman Danny",
+          "model": "models/heroes_wip/deadpack/deadpack.vmdl_c",
+          "stock_crc": "1D6E919C",
+          "model_sha256": "6960377B65DD789F554BD0D5F7DAD2C5183C8D0D7A1EAC50B20A861513447D1A",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Drifter",
+          "model": "models/heroes_wip/drifter/drifter.vmdl_c",
+          "stock_crc": "1B260E79",
+          "model_sha256": "7FEF6D2DAA0E91BC686F1EAD45C080B996FD69497898186228A607035BBCF8D2",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Nurse Harrow",
+          "model": "models/heroes_wip/nurse/nurse.vmdl_c",
+          "stock_crc": "B06DE91B",
+          "model_sha256": "FF973C6D11628D53F397FA7A37104247AD6DA1747522DB0CD7CF0272C5177742",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak47_dir.vpk": {
+      "sha256": "CB7C4B66BD51065E64E8EA0B65C98300287C9C7BA5E190AB248BAF6FD4E84ED0",
+      "bytes": 5335926,
+      "heroes": [
+        {
+          "hero": "Holliday",
+          "model": "models/heroes_staging/astro/astro.vmdl_c",
+          "stock_crc": "688C6DA9",
+          "model_sha256": "5C77835121A6AD0D3E8727E382E2CA6ABE1EE707319626CEBA8AC3EA60FCDBB5",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Shiv",
+          "model": "models/heroes_staging/shiv/shiv.vmdl_c",
+          "stock_crc": "5B4896B9",
+          "model_sha256": "54645926DFB9929E3B3E51D1F06E655788FA7FCFCABC690BD0A5D68B4A30C094",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Violet",
+          "model": "models/heroes_wip/artist/artist.vmdl_c",
+          "stock_crc": "D83FBE54",
+          "model_sha256": "9E044CDF97CC68AC524D89008ACD5C89928BDFB4C041E59AABA35948229C4384",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Infernus",
+          "model": "models/heroes_wip/inferno/inferno.vmdl_c",
+          "stock_crc": "5766FA8C",
+          "model_sha256": "CEB6EEFFD66F96A3B4376523EDBDE79B1C7409B9BB656F98517D9D0A781DE60D",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Silver",
+          "model": "models/heroes_wip/werewolf/werewolf.vmdl_c",
+          "stock_crc": "37CC9E60",
+          "model_sha256": "AD5BB6412974253CB76664B39DB1029E3012B31AFBA649F83AFFE5ED188ABD66",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak48_dir.vpk": {
+      "sha256": "4A72FD5E8347E65A0C8462946CCDB2C3C25D218A2FC20637841E18CC963F8927",
+      "bytes": 8132737,
+      "heroes": [
+        {
+          "hero": "Kelvin",
+          "model": "models/heroes_staging/kelvin_v2/kelvin.vmdl_c",
+          "stock_crc": "180C13A5",
+          "model_sha256": "3A2B1079D2911F3F75F62506441115B14C3C84EE851B5879DE97B7DBB5623ECE",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Viscous",
+          "model": "models/heroes_staging/viscous/viscous.vmdl_c",
+          "stock_crc": "253E8820",
+          "model_sha256": "38137C889739FD8A4DA4D4D50DD9D8F49D6205FC2ECBB81D4988C9A32AA17A15",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "The Doorman",
+          "model": "models/heroes_wip/doorman_v2/doorman.vmdl_c",
+          "stock_crc": "5C5179CB",
+          "model_sha256": "076027C84DC725F22F4837195CA8BBE3B687A0F3191A2DEE908FE5AB178DA0A8",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Venator",
+          "model": "models/heroes_wip/priest/priest.vmdl_c",
+          "stock_crc": "C66B6458",
+          "model_sha256": "9378E210399B0EE5B9C7A110406DECE3CB5BFEFF2B88AB40C4B2B0B22A876D0D",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Mina",
+          "model": "models/heroes_wip/vampirebat/vampirebat.vmdl_c",
+          "stock_crc": "FB5695DE",
+          "model_sha256": "CE038CDEB97E9E57277A7061DACA12E5DCDF02CB64710F0B9DAF43D8E68D1B95",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak60_dir.vpk": {
+      "sha256": "3783FC214AE3786A85B23516225DA7976A68339A39E2549B48BB3686A4591959",
+      "bytes": 753531,
+      "heroes": [
+        {
+          "hero": "Amber Ranged",
+          "model": "models/npc_units/troopers/amber_trooper_01/amber_trooper_01.vmdl_c",
+          "stock_crc": "E6F51A48",
+          "model_sha256": "10804259B1FC34B7B40684499C5DFB5B377C860B5E29E6005F94077462CDDDCF",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Amber Melee",
+          "model": "models/npc_units/troopers/amber_trooper_01_melee/amber_trooper_01_melee.vmdl_c",
+          "stock_crc": "68FF47CE",
+          "model_sha256": "952C8D687E7690B0D2B2321B010789ACDF257FCE65948F8735558E0F25796BCB",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Sapphire Ranged",
+          "model": "models/npc_units/troopers/sapphire_trooper_01/sapphire_trooper_01.vmdl_c",
+          "stock_crc": "072D93AF",
+          "model_sha256": "6097F14D244C8B67DCE5074D88C6AFFBF7AB441B1B595AA6B8893809DC396851",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Sapphire Melee",
+          "model": "models/npc_units/troopers/sapphire_trooper_01_melee/sapphire_trooper_01_melee.vmdl_c",
+          "stock_crc": "352F6CF6",
+          "model_sha256": "96D257922CC908575C301A0C9ACBBECD831D3AABA7BF719A59D03BA82CDA40AE",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak61_dir.vpk": {
+      "sha256": "D1CB5B14395C6A19E348F563B7EB2FDB2902B2D620602E9A3FCCDC99F3D8CE8C",
+      "bytes": 11102747,
+      "heroes": [
+        {
+          "hero": "Abrams",
+          "model": "models/heroes_wip/abrams/abrams.vmdl_c",
+          "stock_crc": "226498AA",
+          "model_sha256": "026DB216F378672A08891C1352A72E762725694FC722BD147D43BDDD02969C15",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Dynamo",
+          "model": "models/heroes_wip/dynamo/dynamo.vmdl_c",
+          "stock_crc": "DC428AD6",
+          "model_sha256": "E97CBC50585C7A42D4CBB26EADA8BE74FB70A76B1134ED9A116AC05008D7A4C1",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Apollo",
+          "model": "models/heroes_wip/fencer/fencer.vmdl_c",
+          "stock_crc": "95E614F2",
+          "model_sha256": "7CCA66CB944C9721D88480EA12AF85E9BC1534542D5FAF444FFA5C0C9F2514A0",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Lady Geist",
+          "model": "models/heroes_wip/geist/geist.vmdl_c",
+          "stock_crc": "FEF2424F",
+          "model_sha256": "0F51CC3E498D0AC1F553C0A039FB58883C14A45656DD5CDCC7C806640CD83B00",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "McGinnis",
+          "model": "models/heroes_wip/mcginnis/mcginnis.vmdl_c",
+          "stock_crc": "2038CCE4",
+          "model_sha256": "0A2B9EA04CFD37662C95344CDF80ED65C029FB878E35A0CBB08C480EAE57336E",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak62_dir.vpk": {
+      "sha256": "E0DB3B69D2D5F4940A6549ACB3E95C13845A3E09736B6BD9DCD4414FEC87CA8D",
+      "bytes": 12625959,
+      "heroes": [
+        {
+          "hero": "Bebop",
+          "model": "models/heroes_staging/bebop/bebop.vmdl_c",
+          "stock_crc": "6BE1001A",
+          "model_sha256": "A48FC0F8C87FED15CA080AAC6A249566638415DF2891CA98CD2E29A497EA4199",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Sinclair",
+          "model": "models/heroes_staging/magician_v2/magician.vmdl_c",
+          "stock_crc": "9570FA34",
+          "model_sha256": "FB98B94C3C2C9F7504E54B37F14A8905C3832A4B31C4DADA716E55099C5B5619",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Calico",
+          "model": "models/heroes_staging/nano/nano_v2/nano.vmdl_c",
+          "stock_crc": "12E65119",
+          "model_sha256": "17146320E9A6E7EF7E6AB49147FBC9C2A5F1BC69CCA4061BD154F7AE19C12143",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Yamato",
+          "model": "models/heroes_staging/yamato_v2/yamato.vmdl_c",
+          "stock_crc": "FC3D1DE6",
+          "model_sha256": "48A09BB7C86FAB085900664AFB2FF23FCE488E652D46D6A2621C58DC526673F6",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Celeste",
+          "model": "models/heroes_wip/unicorn/unicorn.vmdl_c",
+          "stock_crc": "1E12718D",
+          "model_sha256": "EAE7AF21E43E1982B3E21A59ACCB42BD194D25ABC37BB012831FE711DF969C1D",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    },
+    "pak63_dir.vpk": {
+      "sha256": "36E0881381718FAA545EEF9BE379D2D10185AB1A8DCA1E2D5AC47C1C792061D7",
+      "bytes": 10254714,
+      "heroes": [
+        {
+          "hero": "Grey Talon",
+          "model": "models/heroes_staging/archer/archer.vmdl_c",
+          "stock_crc": "0AF88BF9",
+          "model_sha256": "6411ACD1FAC87B701186B5C04B140BEFA08485E115D2F878A053D342ED179BB6",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Paradox",
+          "model": "models/heroes_staging/chrono/chrono.vmdl_c",
+          "stock_crc": "FF2113A6",
+          "model_sha256": "B4079F3F80AD23921480DB4665E739A7B3BEB15DD8C5637EEFBE0B4ED082DD5E",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Mirage",
+          "model": "models/heroes_staging/mirage_v2/mirage.vmdl_c",
+          "stock_crc": "0108CD18",
+          "model_sha256": "EE700AA232C5B067507680658A27E6CAC3FEBBDFB0E6CE67705EEFC6B38F6D39",
+          "gameplay_verified": false
+        },
+        {
+          "hero": "Pocket",
+          "model": "models/heroes_wip/pocket/pocket.vmdl_c",
+          "stock_crc": "09157D65",
+          "model_sha256": "48BDBB459E8C88178937361920C262068872BA9DC6ED1FEFD4E3F528C7E3D799",
+          "gameplay_verified": false
+        }
+      ],
+      "gameplay_verified": false
+    }
+  }
+}
