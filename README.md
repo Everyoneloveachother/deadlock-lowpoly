@@ -1,12 +1,22 @@
 # Deadlock Lite
 
-## Windows playtest · Deadlock 27661533
+## Windows playtest with neutral camps · Deadlock 27661533
+
+**[Download 44 heroes, 4 lane troopers and 21 neutral camp models (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/playtest/Deadlock-Lite-27661533-Camps/Deadlock-Lite-27661533-Camps.zip)** · [Install, remove and see the roster](playtest/Deadlock-Lite-27661533-Camps/)
+
+Close Deadlock, extract the ZIP and double-click **Install.cmd**. Keep that folder for **Remove.cmd**. Remove older packs first. The installer checks the Steam build before changing anything.
+
+This combined pack includes the revised Vindicta and rifle. All 69 models passed the required file checks. The camps still need in-game testing. Use the smaller pack below if you want the original camps.
+
+## Heroes and troopers only
+
+### Windows playtest · Deadlock 27661533
 
 **[Download 44 heroes and 4 lane troopers (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/playtest/Deadlock-Lite-27661533/Deadlock-Lite-27661533.zip)** · [Install, remove and see the roster](playtest/Deadlock-Lite-27661533/)
 
 Close Deadlock, extract the ZIP and double-click **Install.cmd**. Keep that folder for **Remove.cmd**. Remove older packs first. The installer checks the Steam build before changing anything.
 
-This pack includes the revised Vindicta and rifle. The new camp creatures are still in development. All 48 included models passed file checks. Gameplay testing on this build is incomplete.
+This pack includes the revised Vindicta and rifle. All 48 included models passed file checks. Gameplay testing on this build is incomplete.
 
 ## Earlier builds and artwork
 
