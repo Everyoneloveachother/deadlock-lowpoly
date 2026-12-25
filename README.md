@@ -1,14 +1,26 @@
 # Deadlock Lite
 
-## Windows playtest with neutral camps · Deadlock 27661533
+## Windows playtest · Deadlock 27669078
+
+**[Download all 73 models (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/playtest/Deadlock-Lite-27669078/Deadlock-Lite-27669078.zip)** · [Installation, removal and full roster](playtest/Deadlock-Lite-27669078/)
+
+This pack includes 44 heroes, six lane troopers, 21 neutral camp models, McGinnis’s turret and Silver’s wolf form. Both teams now have medics. Victor and Ivy join the revised Vindicta and rifle. The new models were tested in solo Midtown or a local replay. See the [test notes](playtest/Deadlock-Lite-27669078/#testing) for coverage and known limitations.
+
+Close Deadlock and remove any older pack using its own installer. Extract the new ZIP to a fresh folder outside the game. Double-click **Install.cmd** and keep the folder for **Remove.cmd**. Setup verifies your Steam build and the 19 packages.
+
+## Archived playtests for 27661533
+
+These require the previous game build. For the latest pack, use the download above.
+
+### Windows playtest with neutral camps · Deadlock 27661533
 
 **[Download 44 heroes, 4 lane troopers and 21 neutral camp models (.zip)](https://github.com/Everyoneloveachother/deadlock-lowpoly/raw/refs/heads/master/playtest/Deadlock-Lite-27661533-Camps/Deadlock-Lite-27661533-Camps.zip)** · [Install, remove and see the roster](playtest/Deadlock-Lite-27661533-Camps/)
 
 Close Deadlock, extract the ZIP and double-click **Install.cmd**. Keep that folder for **Remove.cmd**. Remove older packs first. The installer checks the Steam build before changing anything.
 
-This combined pack includes the revised Vindicta and rifle. All 69 models passed the required file checks. The camps still need in-game testing. Use the smaller pack below if you want the original camps.
+This combined pack includes the revised Vindicta and rifle. All 69 models passed the required file checks. This earlier build predates the private camp tests.
 
-## Heroes and troopers only
+### Heroes and troopers only
 
 ### Windows playtest · Deadlock 27661533
 
